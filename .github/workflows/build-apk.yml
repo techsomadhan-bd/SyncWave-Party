@@ -142,10 +142,19 @@ jobs:
       - name: Rename APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/release/app-release.apk "release/SyncWave-v1.0.${GITHUB_RUN_NUMBER}.apk"
-      - name: Publish GitHub Release
+          cp android/app/build/outputs/apk/release/app-release.apk "release/SyncWave-v1.0.${GITHUB_RUN_NUMBER}-test.apk"
+      - name: Publish latest TEST pre-release and clean older releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="v1.0.${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "release/SyncWave-v1.0.${GITHUB_RUN_NUMBER}.apk" --repo "$GITHUB_REPOSITORY" --title "SyncWave v1.0.${GITHUB_RUN_NUMBER}" --notes "Signed Android release build from commit ${GITHUB_SHA}." --latest
+          TAG="v1.0.${GITHUB_RUN_NUMBER}-test"
+          gh release create "$TAG" "release/SyncWave-v1.0.${GITHUB_RUN_NUMBER}-test.apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "SyncWave TEST v1.0.${GITHUB_RUN_NUMBER}" \
+            --notes "TEST BUILD ONLY. Not a stable release. Install on a real device and report test results before any production release. Source commit: ${GITHUB_SHA}." \
+            --prerelease
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName' | while IFS= read -r OLD_TAG; do
+            if [ -n "$OLD_TAG" ] && [ "$OLD_TAG" != "$TAG" ]; then
+              gh release delete "$OLD_TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
+            fi
+          done
