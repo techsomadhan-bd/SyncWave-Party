@@ -7,15 +7,17 @@ export default {
   const url=new URL(req.url);if(req.method==='OPTIONS')return json({ok:true});
   if(!url.pathname.startsWith('/api/'))return json({error:'Not found'},404);
   if(url.pathname==='/api/health')return json({ok:true,service:'SyncWave Party API',version:1});
+  if(url.pathname==='/api/lookup'&&req.method==='GET'){const code=(url.searchParams.get('code')||'').toUpperCase();if(!/^[A-Z0-9]{8}$/.test(code))return json({error:'Invalid party code'},400);const dir=await actor(env,'public-directory','DIRECTORY');return dir.fetch('https://directory/lookup?code='+encodeURIComponent(code));}
   if(url.pathname==='/api/parties'&&req.method==='GET'){const dir=await actor(env,'public-directory','DIRECTORY');return dir.fetch('https://directory/list');}
   if(url.pathname==='/api/parties'&&req.method==='POST'){
    let body;try{body=await req.json()}catch{return json({error:'Invalid JSON'},400)}
    const partyId=id(),partyCode=id().slice(0,8),ownerToken=token(),linkToken=token().slice(0,24),qrToken=token().slice(0,24);
-   const data={id:partyId,code:partyCode,name:String(body.name||'My Party').slice(0,48),ownerToken,linkToken,qrToken,visibility:body.visibility==='public'?'public':'private',join:{code:true,link:true,qr:true},approval:false,createdAt:Date.now(),memberCount:1,activity:'muted'};
+   const peerId=String(body.peerId||'');if(!/^wave-[a-z0-9]{6}$/i.test(peerId))return json({error:'Invalid peer ID'},400);
+   const data={id:partyId,code:partyCode,peerId,name:String(body.name||'My Party').slice(0,48),ownerToken,linkToken,qrToken,visibility:body.visibility==='public'?'public':'private',join:{code:true,link:true,qr:true},approval:false,createdAt:Date.now(),memberCount:1,activity:'muted'};
    const hub=await actor(env,partyId);const init=await hub.fetch('https://party/init',{method:'POST',body:JSON.stringify(data)});
    if(!init.ok)return json({error:'Could not create party'},500);
    const dir=await actor(env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(data)});
-   return json({id:partyId,code:partyCode,ownerToken,linkToken,qrToken,party:{id:partyId,code:partyCode,name:data.name,visibility:data.visibility,memberCount:1,activity:'muted'}},201);
+   return json({id:partyId,code:partyCode,ownerToken,linkToken,qrToken,party:{id:partyId,code:partyCode,peerId,name:data.name,visibility:data.visibility,memberCount:1,activity:'muted'}},201);
   }
   const match=url.pathname.match(/^\/api\/parties\/([A-Z0-9]+)(?:\/(settings|preview|join|presence|leave))?$/i);if(!match)return json({error:'Not found'},404);
   const [,partyId,action='preview']=match;const hub=await actor(env,partyId);
@@ -38,7 +40,7 @@ export class PartyHub {
     if(!allowed||!valid)return json({error:'This party is private or this invite method is disabled'},403);
    }else if(method!=='public'&&method!=='code'&&method!=='link'&&method!=='qr')return json({error:'Invalid join method'},400);
    else if(method!=='public'&&p.join?.[method]===false)return json({error:'This invite method is disabled'},403);
-   return json({id:p.id,code:p.code,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',approval:!!p.approval});
+   return json({id:p.id,code:p.code,peerId:p.peerId,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',approval:!!p.approval});
   }
   if(path==='settings'&&req.method==='POST'){
    if(!owner)return json({error:'Owner authorization required'},403);
@@ -55,7 +57,7 @@ export class PartyHub {
    }else if(method!=='public'&&p.join?.[method]===false)return json({error:'Join method disabled'},403);
    if(p.approval&&!owner)return json({pending:true,message:'Waiting for host approval'});
    const session=token();const sessions=(await this.state.storage.get('sessions'))||{};sessions[session]={name:String(b.name||'Guest').slice(0,24),joinedAt:Date.now()};await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length+1;await this.state.storage.put('party',p);
-   return json({ok:true,session,party:{id:p.id,name:p.name,memberCount:p.memberCount}});
+   return json({ok:true,session,peerId:p.peerId,party:{id:p.id,code:p.code,peerId:p.peerId,name:p.name,memberCount:p.memberCount}});
   }
   if(path==='presence'&&req.method==='POST'){const b=await req.json();if(!b.session)return json({error:'Session required'},401);const sessions=(await this.state.storage.get('sessions'))||{};if(!sessions[b.session])return json({error:'Invalid session'},401);sessions[b.session].lastSeen=Date.now();p.memberCount=Object.keys(sessions).length+1;if(typeof b.activity==='string'&&['muted','music','voice','video'].includes(b.activity))p.activity=b.activity;await this.state.storage.put('sessions',sessions);await this.state.storage.put('party',p);return json({ok:true,memberCount:p.memberCount})}
   if(path==='leave'&&req.method==='POST'){const b=await req.json(),sessions=(await this.state.storage.get('sessions'))||{};delete sessions[b.session];await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length+1;await this.state.storage.put('party',p);return json({ok:true})}
@@ -65,5 +67,5 @@ export class PartyHub {
 export class PartyDirectory {
  constructor(state){this.state=state}
  async fetch(req){const url=new URL(req.url);if(url.pathname.endsWith('/list')){const all=(await this.state.storage.get('parties'))||{};const now=Date.now();return json(Object.values(all).filter(p=>p.visibility==='public'&&now-p.updatedAt<24*60*60*1000).sort((a,b)=>(b.memberCount||0)-(a.memberCount||0)).slice(0,100).map(({id,code,name,memberCount,activity})=>({id,code,name,memberCount,activity})))}
- if(url.pathname.endsWith('/upsert')&&req.method==='POST'){const p=await req.json(),all=(await this.state.storage.get('parties'))||{};all[p.id]={id:p.id,code:p.code,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',updatedAt:Date.now()};await this.state.storage.put('parties',all);return json({ok:true})}return json({error:'Not found'},404)}
+ if(url.pathname.endsWith('/upsert')&&req.method==='POST'){const p=await req.json(),all=(await this.state.storage.get('parties'))||{},codes=(await this.state.storage.get('codes'))||{};all[p.id]={id:p.id,code:p.code,peerId:p.peerId,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',updatedAt:Date.now()};if(p.code)codes[p.code]=p.id;await this.state.storage.put('parties',all);await this.state.storage.put('codes',codes);return json({ok:true})}return json({error:'Not found'},404)}
 }
