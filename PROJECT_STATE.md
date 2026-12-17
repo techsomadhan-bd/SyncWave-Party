@@ -53,6 +53,7 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Independently verified `/api/health`: HTTP 200, `{"ok":true,"service":"SyncWave Party API","version":1}`.
 - [x] Integrated frontend create/join/code lookup/invite/QR/settings/public directory/presence flows; latest UI and Android build workflow #87 succeeded.
 - [x] Latest Worker security/session-validation and Party Code visibility changes deployed successfully in Cloudflare Workflow run #18 (Worker Version `f63b084a-87ae-42bc-833e-f1cc00386faa`).
+- [x] Upgraded `/api/health` to verify both Durable Object bindings; Cloudflare Workflow run #19 deployed successfully and live endpoint returned HTTP 200 with `directory:true` and `partyHub:true`.
 - [ ] Run safe create/join/presence/leave E2E checks; prior browser-run attempt timed out without a known result. Read-only health and public-directory endpoints both return HTTP 200.
 - [ ] Real-device multi-client verification; static source integration does not prove reliable peer connectivity.
 
