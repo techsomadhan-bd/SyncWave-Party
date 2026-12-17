@@ -54,6 +54,7 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Integrated frontend create/join/code lookup/invite/QR/settings/public directory/presence flows; latest UI and Android build workflow #87 succeeded.
 - [x] Latest Worker security/session-validation and Party Code visibility changes deployed successfully in Cloudflare Workflow run #18 (Worker Version `f63b084a-87ae-42bc-833e-f1cc00386faa`).
 - [x] Upgraded `/api/health` to verify both Durable Object bindings; Cloudflare Workflow run #19 deployed successfully and live endpoint returned HTTP 200 with `directory:true` and `partyHub:true`.
+- [x] Latest activity aggregation Worker deployment run #20 succeeded; health endpoint again verified HTTP 200 with both Durable Objects healthy.
 - [ ] Run safe create/join/presence/leave E2E checks; prior browser-run attempt timed out without a known result. Read-only health and public-directory endpoints both return HTTP 200.
 - [ ] Real-device multi-client verification; static source integration does not prove reliable peer connectivity.
 
@@ -62,8 +63,9 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Frontend now creates Party metadata through Cloudflare before registering its PeerJS host ID.
 - [x] Added Party Code lookup and invite URL/QR parsing; legacy `wave-xxxxxx` PeerJS room IDs remain accepted.
 - [x] Added owner-only public/private and per-method Code/Link/QR join settings.
-- [x] Added public Party directory display and manual refresh.
+- [x] Added public Party directory display, 30-second auto-refresh and manual refresh.
 - [x] Added guest and host presence heartbeat, session expiry, leave cleanup, and public directory member-count refresh.
+- [x] Party activity is aggregated across active sessions (video > voice > music > muted) instead of being overwritten by whichever member pinged last.
 - [x] Worker private-party preview/join checks enforce disabled invite methods server-side.
 - [x] Added a server-validated admission handshake: host rejects direct PeerJS connections without a live backend session, and invite revocation is checked again before peer admission.
 - [x] Synced join-approval and party-lock settings with the backend while retaining host-side approval UI.
