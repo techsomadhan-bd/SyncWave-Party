@@ -100,7 +100,7 @@ jobs:
               s=s.replace('android {','android {\n    '+signing,1)
               s=re.sub(r'(buildTypes\s*\{\s*release\s*\{)',r'\1\n            signingConfig signingConfigs.release',s,count=1)
           run=int(os.environ['GITHUB_RUN_NUMBER'])
-          s=re.sub(r'versionCode\s+\\d+',f'versionCode {run}',s)
+          s=re.sub(r'versionCode\s+\d+',f'versionCode {run}',s)
           p.write_text(s)
           PY
       - name: Build signed release APK
