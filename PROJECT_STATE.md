@@ -16,8 +16,8 @@ Last updated: 2026-12-18
 - [ ] Run Worker unit/integration tests, Android build, Pages smoke tests and multi-device tests.
 
 ## [BLOCKERS / OWNER ACTION]
-- Cloudflare Worker deployment requires repository Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; user has created the Cloudflare account but has not yet supplied these via GitHub Secrets.
-- Worker API is committed but NOT deployed; frontend is NOT yet connected to it. Public directory and server-enforced invite toggles are not live.
+- Cloudflare deployment secrets are now detected by GitHub Actions and deployment succeeded.
+- Worker is deployed at `https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev`; `/api/health` endpoint response still needs independent runtime verification. Frontend is NOT yet connected to it. Public directory and server-enforced invite toggles are not live.
 - Frontend guest profile is device-local only; no cross-device permanent account has been implemented.
 
 
@@ -44,6 +44,14 @@ Last updated: 2026-12-18
 
 ## [NEXT STEP]
 Install the latest signed APK and test the checklist in the final project report. Start with two devices, then scale to 5, 10 and 20 members; record connection stability, host uplink, file transfer and migration results before declaring a real capacity limit.
+
+## [CLOUDFLARE DEPLOYMENT — 2026-12-18]
+- [x] Fixed Wrangler `compatibility_date` from `2026-12-18` to `2026-12-01` (Cloudflare rejected a future compatibility date).
+- [x] GitHub Actions Deploy SyncWave Party API run #7 completed successfully; deployment secrets were present.
+- [x] Worker deployed: `https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev`.
+- [x] Durable Object bindings `PARTY_HUB` and `DIRECTORY` uploaded successfully.
+- [ ] Independently verify `/api/health` and test create/join flows.
+- [ ] Integrate the deployed API with the frontend; deployment alone does not make the new Party backend features live in the app.
 
 ## [VERIFIED]
 - GitHub repository write access: VERIFIED.
