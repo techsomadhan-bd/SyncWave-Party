@@ -10,7 +10,7 @@ permissions:
   actions: read
 concurrency:
   group: syncwave-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   build-release:
     runs-on: ubuntu-latest
