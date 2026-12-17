@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths-ignore:
       - PROJECT_STATE.md
+      - README.md
+      - cloudflare/**
+      - wrangler.toml
   workflow_dispatch:
 permissions:
   contents: write
