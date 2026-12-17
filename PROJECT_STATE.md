@@ -52,8 +52,8 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Durable Object bindings `PARTY_HUB` and `DIRECTORY` uploaded successfully.
 - [x] Independently verified `/api/health`: HTTP 200, `{"ok":true,"service":"SyncWave Party API","version":1}`.
 - [x] Integrated frontend create/join/code lookup/invite/QR/settings/public directory/presence flows; latest UI and Android build workflow #87 succeeded.
-- [ ] Deploy latest Worker security/session-validation changes and 90-second directory inactivity timeout.
-- [ ] Run safe create/join/presence/leave E2E checks; prior browser-run attempt timed out without a known result.
+- [x] Latest Worker security/session-validation changes and 90-second directory inactivity timeout deployed successfully in Cloudflare Workflow run #17.
+- [ ] Run safe create/join/presence/leave E2E checks; prior browser-run attempt timed out without a known result. Read-only health and public-directory endpoints both return HTTP 200.
 - [ ] Real-device multi-client verification; static source integration does not prove reliable peer connectivity.
 
 
@@ -65,6 +65,8 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Added guest and host presence heartbeat, session expiry, leave cleanup, and public directory member-count refresh.
 - [x] Worker private-party preview/join checks enforce disabled invite methods server-side.
 - [x] Added a server-validated admission handshake: host rejects direct PeerJS connections without a live backend session, and invite revocation is checked again before peer admission.
+- [x] Synced join-approval and party-lock settings with the backend while retaining host-side approval UI.
+- [x] Fixed opened invite-fragment parsing and removed a stale TURN setup handler that referenced a deleted UI element; cross-checked all `$()` element references against `index.html` (no missing IDs).
 - [x] Code lookup is denied when Code joining is disabled; public-session admission is revoked if a Party becomes private.
 - [x] Worker tracks host as a presence session; member count uses active session count.
 - [x] README documents API routes and metadata-only storage/privacy model.
@@ -72,6 +74,7 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Android/PWA workflow run #87 succeeded after frontend integration.
 - [ ] Safe E2E test call timed out before returning; execution outcome is unknown, so no E2E pass is claimed.
 - [ ] Browser-level invite click-through and multi-device media/session behavior remain unverified.
+- [ ] Latest Android release workflow #95 is queued; earlier #93/#94 were superseded/cancelled by subsequent source fixes. Do not treat them as release builds.
 - [ ] Latest Worker change shortens public directory freshness to 90 seconds; deployment pending.
 
 ## [VERIFIED]
