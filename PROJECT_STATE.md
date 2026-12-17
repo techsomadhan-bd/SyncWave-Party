@@ -66,6 +66,7 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Added public Party directory display, 30-second auto-refresh and manual refresh.
 - [x] Added guest and host presence heartbeat, session expiry, leave cleanup, and public directory member-count refresh.
 - [x] Party activity is aggregated across active sessions (video > voice > music > muted) instead of being overwritten by whichever member pinged last.
+- [x] Link and QR share actions now separately respect their own invite toggles; public-directory Join remains the public discovery path.
 - [x] Worker private-party preview/join checks enforce disabled invite methods server-side.
 - [x] Added a server-validated admission handshake: host rejects direct PeerJS connections without a live backend session, and invite revocation is checked again before peer admission.
 - [x] Synced join-approval and party-lock settings with the backend while retaining host-side approval UI.
