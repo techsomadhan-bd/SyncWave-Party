@@ -100,7 +100,6 @@ jobs:
                       keyPassword System.getenv("KEY_PASSWORD")
                   }
               }
-          }
           '''
               s=s.replace('android {','android {\n    '+signing,1)
               s=re.sub(r'(buildTypes\s*\{\s*release\s*\{)',r'\1\n            signingConfig signingConfigs.release',s,count=1)
