@@ -97,3 +97,12 @@ Install the latest signed APK and test the checklist in the final project report
 - Host migration: code implemented but not validated across multiple real devices or network partitions; it is best-effort client-side election, not a server-backed consensus guarantee.
 - 1 GB transfer and 500 MB FFmpeg ceilings: configured in code, not load-tested on phones.
 - Real participant capacity (2/5/10/20): NOT TESTED. Do not claim 20 as a verified limit.
+
+
+## Release policy (2026-12-18)
+- Production/Fast Release is blocked until real-device testing is completed and explicitly confirmed successful by the project owner.
+- Android workflow #106 builds a TEST-only prerelease named `SyncWave TEST v1.0.106`.
+- After the new test prerelease is successfully created, the workflow deletes all older GitHub Releases and their release tags, retaining only the latest test APK.
+- Future automatic Android builds remain TEST prereleases and replace the previous test release. Do not publish stable releases until device-test approval.
+- Current test APK before #106 completes: `v1.0.105` (signed build; previous normal release). Do not consider it a production release.
+- Real-device test checklist: install/upgrade, first launch, create Party, join by code/link/QR, private/public restrictions, invite toggles, chat/reactions, audio/video permissions and media calls, synchronized playback, background/resume, network loss/reconnect, and 10–20 participant limits.
