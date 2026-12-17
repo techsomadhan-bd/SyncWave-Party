@@ -6,7 +6,7 @@ export default {
  async fetch(req,env){
   const url=new URL(req.url);if(req.method==='OPTIONS')return json({ok:true});
   if(!url.pathname.startsWith('/api/'))return json({error:'Not found'},404);
-  if(url.pathname==='/api/health')return json({ok:true,service:'SyncWave Party API',version:1});
+  if(url.pathname==='/api/health'){try{const dir=await actor(env,'health-check-directory','DIRECTORY');const directoryHealth=await dir.fetch('https://directory/list');const hub=await actor(env,'health-check-party-hub','PARTY_HUB');const partyHealth=await hub.fetch('https://party/health');if(!directoryHealth.ok||!partyHealth.ok)throw new Error('Durable Object health check failed');return json({ok:true,service:'SyncWave Party API',version:1,durableObjects:{directory:true,partyHub:true}})}catch(error){return json({ok:false,service:'SyncWave Party API',error:'Backend storage unavailable'},503)}}
   if(url.pathname==='/api/lookup'&&req.method==='GET'){const code=(url.searchParams.get('code')||'').toUpperCase();if(!/^[A-Z0-9]{8}$/.test(code))return json({error:'Invalid party code'},400);const dir=await actor(env,'public-directory','DIRECTORY');return dir.fetch('https://directory/lookup?code='+encodeURIComponent(code));}
   if(url.pathname==='/api/parties'&&req.method==='GET'){const dir=await actor(env,'public-directory','DIRECTORY');return dir.fetch('https://directory/list');}
   if(url.pathname==='/api/parties'&&req.method==='POST'){
@@ -29,6 +29,7 @@ export class PartyHub {
  async fetch(req){
   const url=new URL(req.url),path=url.pathname.replace(/^\//,'');
   let p=await this.state.storage.get('party');
+  if(path==='health'&&req.method==='GET')return json({ok:true,storage:true});
   if(path==='init'&&req.method==='POST'){if(p)return json({error:'Exists'},409);p=await req.json();await this.state.storage.put('party',p);await this.state.storage.put('sessions',{[p.ownerSession]:{name:'Host',joinedAt:Date.now(),lastSeen:Date.now(),owner:true}});return json({ok:true})}
   if(!p)return json({error:'Party not found'},404);
   const auth=req.headers.get('authorization')||'',owner=auth==='Bearer '+p.ownerToken;
