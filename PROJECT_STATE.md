@@ -9,15 +9,15 @@ Last updated: 2026-12-18
 - [x] Replaced mandatory YouTube Data API key prompt with external YouTube search; direct official YouTube player remains available.
 - [x] Added Cloudflare Worker + Durable Object starter API for Party metadata, public directory, private invite-method enforcement, guest sessions and activity presence.
 - [x] Added Wrangler configuration and a GitHub Actions deployment workflow that safely skips until Cloudflare secrets are configured.
-- [ ] Connect frontend create/join/invite/party settings and public directory to the deployed Worker.
-- [ ] Add party chat delivery/presence integration and enforce moderation controls across all clients.
+- [x] Connected frontend Party creation, code lookup, private/public preview and join, invite links/QR tokens, owner settings, public directory refresh, and session presence to the Worker (initial integration; full browser E2E still pending).
+- [ ] Move chat delivery and moderation to authoritative server coordination; current chat remains peer-host mediated. Presence heartbeat is integrated.
 - [ ] Add audio/video member-level mute and camera controls; current live media flow is not yet a full group call system.
 - [ ] Implement and test party activity indicator, account/profile photo and ranking only if they can be done without persistent media storage or unsafe client trust.
 - [ ] Run Worker unit/integration tests, Android build, Pages smoke tests and multi-device tests.
 
 ## [BLOCKERS / OWNER ACTION]
 - Cloudflare deployment secrets are now detected by GitHub Actions and deployment succeeded.
-- Worker is deployed at `https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev`; `/api/health` endpoint response still needs independent runtime verification. Frontend is NOT yet connected to it. Public directory and server-enforced invite toggles are not live.
+- Worker is deployed at `https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev`; `/api/health` was verified HTTP 200. Frontend integration is committed. Latest directory-freshness adjustment is awaiting its deployment run. Create/join E2E and real multi-device tests remain pending.
 - Frontend guest profile is device-local only; no cross-device permanent account has been implemented.
 
 
@@ -50,8 +50,25 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] GitHub Actions Deploy SyncWave Party API run #7 completed successfully; deployment secrets were present.
 - [x] Worker deployed: `https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev`.
 - [x] Durable Object bindings `PARTY_HUB` and `DIRECTORY` uploaded successfully.
-- [ ] Independently verify `/api/health` and test create/join flows.
-- [ ] Integrate the deployed API with the frontend; deployment alone does not make the new Party backend features live in the app.
+- [x] Independently verified `/api/health`: HTTP 200, `{"ok":true,"service":"SyncWave Party API","version":1}`.
+- [x] Integrated frontend create/join/code lookup/invite/QR/settings/public directory/presence flows; latest UI and Android build workflow #87 succeeded.
+- [ ] Deploy latest directory inactivity timeout adjustment and run safe create/join/presence/leave E2E checks.
+- [ ] Real-device multi-client verification; static source integration does not prove reliable peer connectivity.
+
+
+## [FRONTEND + API INTEGRATION — 2026-12-18]
+- [x] Frontend now creates Party metadata through Cloudflare before registering its PeerJS host ID.
+- [x] Added Party Code lookup and invite URL/QR parsing; legacy `wave-xxxxxx` PeerJS room IDs remain accepted.
+- [x] Added owner-only public/private and per-method Code/Link/QR join settings.
+- [x] Added public Party directory display and manual refresh.
+- [x] Added guest and host presence heartbeat, session expiry, leave cleanup, and public directory member-count refresh.
+- [x] Worker private-party preview/join checks enforce disabled invite methods server-side.
+- [x] Worker tracks host as a presence session; member count uses active session count.
+- [x] README documents API routes and metadata-only storage/privacy model.
+- [x] Worker deployment run #13 succeeded; Worker health endpoint returned HTTP 200.
+- [x] Android/PWA workflow run #87 succeeded after frontend integration.
+- [ ] Safe E2E test call timed out before returning; execution outcome is unknown, so no E2E pass is claimed.
+- [ ] Latest Worker change shortens public directory freshness to 90 seconds; deployment pending.
 
 ## [VERIFIED]
 - GitHub repository write access: VERIFIED.
