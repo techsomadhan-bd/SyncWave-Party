@@ -58,3 +58,21 @@ The keystore must be PKCS12. The release workflow intentionally fails if the bas
 ## Current engineering limitations
 
 This repository is still under active implementation. A successful Pages deployment or APK build does not mean every product requirement is complete. PeerJS public signalling, mobile browser memory, NAT/firewall conditions, host uplink, TURN quota and Android WebView behavior all affect the real participant and media limits. The 2/5/10/20 member target must be load-tested on actual devices and networks before a supported limit is declared.
+
+
+## Party backend (Cloudflare Workers + Durable Objects)
+
+The optional serverless API is implemented in `cloudflare/worker.js`. It provides:
+- Party metadata and a public-party directory (metadata only; no media uploads).
+- Separate private-party join checks for Party Code, invite Link and QR token.
+- Owner-controlled public/private visibility, per-method invite switches and join approval.
+- Short-lived guest join sessions and basic activity/presence endpoints.
+- Durable Object storage only; audio, video and shared files remain peer-to-peer.
+
+The Worker is deployed separately from GitHub Pages. Before deployment, add these repository Actions secrets:
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN` (Workers Scripts: Edit; account-scoped)
+
+Then run **Actions → Deploy SyncWave Party API → Run workflow**. The workflow skips deployment until both secrets exist. Never commit or send the token in chat. After first deployment, note the assigned `workers.dev` URL; the frontend still needs to be connected to that deployed API before Party Directory and server-enforced join controls are live.
+
+The current frontend Guest Profile is local to the device. It does not yet provide cross-device permanent accounts. The old PeerJS room flow remains in place while API integration is completed. Do not treat the Cloudflare backend as live until deployment and end-to-end tests pass.
