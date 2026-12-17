@@ -76,3 +76,18 @@ The Worker is deployed separately from GitHub Pages. Before deployment, add thes
 Then run **Actions → Deploy SyncWave Party API → Run workflow**. The workflow skips deployment until both secrets exist. Never commit or send the token in chat. After first deployment, note the assigned `workers.dev` URL; the frontend still needs to be connected to that deployed API before Party Directory and server-enforced join controls are live.
 
 The current frontend Guest Profile is local to the device. It does not yet provide cross-device permanent accounts. The old PeerJS room flow remains in place while API integration is completed. Do not treat the Cloudflare backend as live until deployment and end-to-end tests pass.
+
+
+## Cloudflare Party API
+
+The Cloudflare Worker provides Party metadata and coordination only. Audio, video, and shared files remain peer-to-peer; media is not uploaded to Cloudflare or stored in GitHub.
+
+- Health: `https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev/api/health`
+- Public directory: `GET /api/parties`
+- Create Party: `POST /api/parties` with `name`, `peerId`, and `visibility`
+- Resolve Party Code: `GET /api/lookup?code=XXXXXXXX`
+- Party preview/join/settings/presence/leave: `/api/parties/:partyId/{preview|join|settings|presence|leave}`
+
+The frontend connects to this Worker automatically. Repository Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` are used only for deployment; end users do not need Cloudflare credentials or API keys. Worker changes under `cloudflare/` deploy automatically from pushes to `main`.
+
+Party presence expires after 90 seconds without a heartbeat. Public directory entries contain Party metadata and peer routing information only; private Parties are not listed.
