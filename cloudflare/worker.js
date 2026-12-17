@@ -1,0 +1,69 @@
+const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','access-control-allow-origin':'*','access-control-allow-headers':'content-type,authorization','access-control-allow-methods':'GET,POST,OPTIONS'}});
+const id=()=>crypto.randomUUID().replaceAll('-','').slice(0,16).toUpperCase();
+const token=()=>Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
+async function actor(env,name,cls='PARTY_HUB'){return env[cls].get(env[cls].idFromName(name))}
+export default {
+ async fetch(req,env){
+  const url=new URL(req.url);if(req.method==='OPTIONS')return json({ok:true});
+  if(!url.pathname.startsWith('/api/'))return json({error:'Not found'},404);
+  if(url.pathname==='/api/health')return json({ok:true,service:'SyncWave Party API',version:1});
+  if(url.pathname==='/api/parties'&&req.method==='GET'){const dir=await actor(env,'public-directory','DIRECTORY');return dir.fetch('https://directory/list');}
+  if(url.pathname==='/api/parties'&&req.method==='POST'){
+   let body;try{body=await req.json()}catch{return json({error:'Invalid JSON'},400)}
+   const partyId=id(),partyCode=id().slice(0,8),ownerToken=token(),linkToken=token().slice(0,24),qrToken=token().slice(0,24);
+   const data={id:partyId,code:partyCode,name:String(body.name||'My Party').slice(0,48),ownerToken,linkToken,qrToken,visibility:body.visibility==='public'?'public':'private',join:{code:true,link:true,qr:true},approval:false,createdAt:Date.now(),memberCount:1,activity:'muted'};
+   const hub=await actor(env,partyId);const init=await hub.fetch('https://party/init',{method:'POST',body:JSON.stringify(data)});
+   if(!init.ok)return json({error:'Could not create party'},500);
+   const dir=await actor(env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(data)});
+   return json({id:partyId,code:partyCode,ownerToken,linkToken,qrToken,party:{id:partyId,code:partyCode,name:data.name,visibility:data.visibility,memberCount:1,activity:'muted'}},201);
+  }
+  const match=url.pathname.match(/^\/api\/parties\/([A-Z0-9]+)(?:\/(settings|preview|join|presence|leave))?$/i);if(!match)return json({error:'Not found'},404);
+  const [,partyId,action='preview']=match;const hub=await actor(env,partyId);
+  const forwarded=new Request('https://party/'+action+url.search,req);return hub.fetch(forwarded);
+ }
+};
+export class PartyHub {
+ constructor(state,env){this.state=state;this.env=env}
+ async fetch(req){
+  const url=new URL(req.url),path=url.pathname.replace(/^\//,'');
+  let p=await this.state.storage.get('party');
+  if(path==='init'&&req.method==='POST'){if(p)return json({error:'Exists'},409);p=await req.json();await this.state.storage.put('party',p);return json({ok:true})}
+  if(!p)return json({error:'Party not found'},404);
+  const auth=req.headers.get('authorization')||'',owner=auth==='Bearer '+p.ownerToken;
+  if(path==='preview'&&req.method==='GET'){
+   const method=url.searchParams.get('method')||'code',value=url.searchParams.get('value')||'';
+   if(p.visibility==='private'){
+    const allowed=p.join?.[method]===true;
+    const valid=method==='code'?value.toUpperCase()===p.code:method==='link'?value===p.linkToken:method==='qr'?value===p.qrToken:false;
+    if(!allowed||!valid)return json({error:'This party is private or this invite method is disabled'},403);
+   }else if(method!=='public'&&method!=='code'&&method!=='link'&&method!=='qr')return json({error:'Invalid join method'},400);
+   else if(method!=='public'&&p.join?.[method]===false)return json({error:'This invite method is disabled'},403);
+   return json({id:p.id,code:p.code,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',approval:!!p.approval});
+  }
+  if(path==='settings'&&req.method==='POST'){
+   if(!owner)return json({error:'Owner authorization required'},403);
+   const b=await req.json();if(typeof b.name==='string')p.name=b.name.slice(0,48);if(['public','private'].includes(b.visibility))p.visibility=b.visibility;
+   if(b.join&&typeof b.join==='object')for(const k of ['code','link','qr'])if(typeof b.join[k]==='boolean')p.join[k]=b.join[k];
+   if(typeof b.approval==='boolean')p.approval=b.approval;
+   await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});return json({ok:true});
+  }
+  if(path==='join'&&req.method==='POST'){
+   const b=await req.json(),method=b.method||'code',value=String(b.value||'');
+   if(p.visibility==='private'){
+    const valid=method==='code'?value.toUpperCase()===p.code:method==='link'?value===p.linkToken:method==='qr'?value===p.qrToken:false;
+    if(!p.join?.[method]||!valid)return json({error:'Join method disabled or invalid invite'},403);
+   }else if(method!=='public'&&p.join?.[method]===false)return json({error:'Join method disabled'},403);
+   if(p.approval&&!owner)return json({pending:true,message:'Waiting for host approval'});
+   const session=token();const sessions=(await this.state.storage.get('sessions'))||{};sessions[session]={name:String(b.name||'Guest').slice(0,24),joinedAt:Date.now()};await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length+1;await this.state.storage.put('party',p);
+   return json({ok:true,session,party:{id:p.id,name:p.name,memberCount:p.memberCount}});
+  }
+  if(path==='presence'&&req.method==='POST'){const b=await req.json();if(!b.session)return json({error:'Session required'},401);const sessions=(await this.state.storage.get('sessions'))||{};if(!sessions[b.session])return json({error:'Invalid session'},401);sessions[b.session].lastSeen=Date.now();p.memberCount=Object.keys(sessions).length+1;if(typeof b.activity==='string'&&['muted','music','voice','video'].includes(b.activity))p.activity=b.activity;await this.state.storage.put('sessions',sessions);await this.state.storage.put('party',p);return json({ok:true,memberCount:p.memberCount})}
+  if(path==='leave'&&req.method==='POST'){const b=await req.json(),sessions=(await this.state.storage.get('sessions'))||{};delete sessions[b.session];await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length+1;await this.state.storage.put('party',p);return json({ok:true})}
+  return json({error:'Method not allowed'},405);
+ }
+}
+export class PartyDirectory {
+ constructor(state){this.state=state}
+ async fetch(req){const url=new URL(req.url);if(url.pathname.endsWith('/list')){const all=(await this.state.storage.get('parties'))||{};const now=Date.now();return json(Object.values(all).filter(p=>p.visibility==='public'&&now-p.updatedAt<24*60*60*1000).sort((a,b)=>(b.memberCount||0)-(a.memberCount||0)).slice(0,100).map(({id,code,name,memberCount,activity})=>({id,code,name,memberCount,activity})))}
+ if(url.pathname.endsWith('/upsert')&&req.method==='POST'){const p=await req.json(),all=(await this.state.storage.get('parties'))||{};all[p.id]={id:p.id,code:p.code,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',updatedAt:Date.now()};await this.state.storage.put('parties',all);return json({ok:true})}return json({error:'Not found'},404)}
+}
