@@ -2,6 +2,8 @@ name: Build PWA assets and signed Android APK
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - PROJECT_STATE.md
   workflow_dispatch:
 permissions:
   contents: write
