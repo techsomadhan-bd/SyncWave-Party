@@ -11,13 +11,13 @@ export default {
   if(url.pathname==='/api/parties'&&req.method==='GET'){const dir=await actor(env,'public-directory','DIRECTORY');return dir.fetch('https://directory/list');}
   if(url.pathname==='/api/parties'&&req.method==='POST'){
    let body;try{body=await req.json()}catch{return json({error:'Invalid JSON'},400)}
-   const partyId=id(),partyCode=id().slice(0,8),ownerToken=token(),linkToken=token().slice(0,24),qrToken=token().slice(0,24);
+   const partyId=id(),partyCode=id().slice(0,8),ownerToken=token(),ownerSession=token(),linkToken=token().slice(0,24),qrToken=token().slice(0,24);
    const peerId=String(body.peerId||'');if(!/^wave-[a-z0-9]{6}$/i.test(peerId))return json({error:'Invalid peer ID'},400);
-   const data={id:partyId,code:partyCode,peerId,name:String(body.name||'My Party').slice(0,48),ownerToken,linkToken,qrToken,visibility:body.visibility==='public'?'public':'private',join:{code:true,link:true,qr:true},approval:false,createdAt:Date.now(),memberCount:1,activity:'muted'};
+   const data={id:partyId,code:partyCode,peerId,name:String(body.name||'My Party').slice(0,48),ownerToken,ownerSession,linkToken,qrToken,visibility:body.visibility==='public'?'public':'private',join:{code:true,link:true,qr:true},approval:false,createdAt:Date.now(),memberCount:1,activity:'muted'};
    const hub=await actor(env,partyId);const init=await hub.fetch('https://party/init',{method:'POST',body:JSON.stringify(data)});
    if(!init.ok)return json({error:'Could not create party'},500);
    const dir=await actor(env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(data)});
-   return json({id:partyId,code:partyCode,ownerToken,linkToken,qrToken,party:{id:partyId,code:partyCode,peerId,name:data.name,visibility:data.visibility,memberCount:1,activity:'muted'}},201);
+   return json({id:partyId,code:partyCode,ownerToken,ownerSession,linkToken,qrToken,party:{id:partyId,code:partyCode,peerId,name:data.name,visibility:data.visibility,memberCount:1,activity:'muted'}},201);
   }
   const match=url.pathname.match(/^\/api\/parties\/([A-Z0-9]+)(?:\/(settings|preview|join|presence|leave))?$/i);if(!match)return json({error:'Not found'},404);
   const [,partyId,action='preview']=match;const hub=await actor(env,partyId);
@@ -29,7 +29,7 @@ export class PartyHub {
  async fetch(req){
   const url=new URL(req.url),path=url.pathname.replace(/^\//,'');
   let p=await this.state.storage.get('party');
-  if(path==='init'&&req.method==='POST'){if(p)return json({error:'Exists'},409);p=await req.json();await this.state.storage.put('party',p);return json({ok:true})}
+  if(path==='init'&&req.method==='POST'){if(p)return json({error:'Exists'},409);p=await req.json();await this.state.storage.put('party',p);await this.state.storage.put('sessions',{[p.ownerSession]:{name:'Host',joinedAt:Date.now(),lastSeen:Date.now(),owner:true}});return json({ok:true})}
   if(!p)return json({error:'Party not found'},404);
   const auth=req.headers.get('authorization')||'',owner=auth==='Bearer '+p.ownerToken;
   if(path==='preview'&&req.method==='GET'){
@@ -56,11 +56,11 @@ export class PartyHub {
     if(!p.join?.[method]||!valid)return json({error:'Join method disabled or invalid invite'},403);
    }else if(method!=='public'&&p.join?.[method]===false)return json({error:'Join method disabled'},403);
    if(p.approval&&!owner)return json({pending:true,message:'Waiting for host approval'});
-   const session=token(),now=Date.now();let sessions=(await this.state.storage.get('sessions'))||{};for(const [key,value] of Object.entries(sessions))if(now-(value.lastSeen||value.joinedAt||0)>90000)delete sessions[key];sessions[session]={name:String(b.name||'Guest').slice(0,24),joinedAt:now,lastSeen:now};await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length+1;await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});
+   const session=token(),now=Date.now();let sessions=(await this.state.storage.get('sessions'))||{};for(const [key,value] of Object.entries(sessions))if(now-(value.lastSeen||value.joinedAt||0)>90000)delete sessions[key];sessions[session]={name:String(b.name||'Guest').slice(0,24),joinedAt:now,lastSeen:now};await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length;await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});
    return json({ok:true,session,peerId:p.peerId,invites:{link:p.join?.link?p.linkToken:null,qr:p.join?.qr?p.qrToken:null},party:{id:p.id,code:p.code,peerId:p.peerId,name:p.name,memberCount:p.memberCount}});
   }
-  if(path==='presence'&&req.method==='POST'){const b=await req.json();if(!b.session)return json({error:'Session required'},401);const now=Date.now(),sessions=(await this.state.storage.get('sessions'))||{};for(const [key,value] of Object.entries(sessions))if(now-(value.lastSeen||value.joinedAt||0)>90000)delete sessions[key];if(!sessions[b.session])return json({error:'Invalid session'},401);sessions[b.session].lastSeen=now;p.memberCount=Object.keys(sessions).length+1;if(typeof b.activity==='string'&&['muted','music','voice','video'].includes(b.activity))p.activity=b.activity;await this.state.storage.put('sessions',sessions);await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});return json({ok:true,memberCount:p.memberCount})}
-  if(path==='leave'&&req.method==='POST'){const b=await req.json(),sessions=(await this.state.storage.get('sessions'))||{};delete sessions[b.session];await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length+1;await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});return json({ok:true})}
+  if(path==='presence'&&req.method==='POST'){const b=await req.json();if(!b.session)return json({error:'Session required'},401);const now=Date.now(),sessions=(await this.state.storage.get('sessions'))||{};for(const [key,value] of Object.entries(sessions))if(now-(value.lastSeen||value.joinedAt||0)>90000)delete sessions[key];if(!sessions[b.session])return json({error:'Invalid session'},401);sessions[b.session].lastSeen=now;p.memberCount=Object.keys(sessions).length;if(typeof b.activity==='string'&&['muted','music','voice','video'].includes(b.activity))p.activity=b.activity;await this.state.storage.put('sessions',sessions);await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});return json({ok:true,memberCount:p.memberCount})}
+  if(path==='leave'&&req.method==='POST'){const b=await req.json(),sessions=(await this.state.storage.get('sessions'))||{};delete sessions[b.session];await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length;await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});return json({ok:true})}
   return json({error:'Method not allowed'},405);
  }
 }
