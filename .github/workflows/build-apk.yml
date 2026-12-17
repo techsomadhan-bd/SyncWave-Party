@@ -125,4 +125,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v1.0.${GITHUB_RUN_NUMBER}"
-          gh release create "$TAG" "release/SyncWave-v1.0.${GITHUB_RUN_NUMBER}.apk" --repo "$GITHUB_REPOSITORY" --title "SyncWave v1.0.${GITHUB_RUN_NUMBER}" --notes "Signed Android release build from commit ${GITHUB_SHA}."
+          gh release create "$TAG" "release/SyncWave-v1.0.${GITHUB_RUN_NUMBER}.apk" --repo "$GITHUB_REPOSITORY" --title "SyncWave v1.0.${GITHUB_RUN_NUMBER}" --notes "Signed Android release build from commit ${GITHUB_SHA}." --latest
