@@ -3,24 +3,27 @@
 Last updated: 2026-12-18
 
 ## [COMPLETED]
-- [x] Repository access verified: admin/push access available; default branch is main.
-- [x] Confirmed repository is a new scaffold containing .gitignore, LICENSE and icon.png.
-- [x] Premium liquid-glass responsive UI foundation added: index.html, styles.css.
-- [x] Dark theme default and Light theme token set; reduced-motion fallback included.
-- [x] Existing icon.png retained as the source asset.
+- [x] Repository access verified: admin/push access available; default branch main.
+- [x] New repository scaffold confirmed; source icon.png retained.
+- [x] Premium responsive liquid-glass UI added: index.html, styles.css.
+- [x] Dark/Light theme foundation and reduced-motion handling added.
+- [x] PeerJS room foundation added in app.js: create/join, room snapshot, member presence, YouTube URL queue, basic chat, owner queue/lock/kick command scaffolding.
+- [x] PWA service-worker registration hook added.
 
 ## [IN-PROGRESS]
-- [ ] Implement room transport and core synchronized room experience.
-- [ ] Add PWA icon generation, manifest and offline shell.
-- [ ] Add Capacitor Android packaging and signed release workflow.
-- [ ] Implement and verify remaining requested capabilities in the defined order.
+- [ ] Harden PeerJS signaling, participant identity, authorization and reconnection.
+- [ ] Implement actual synchronized YouTube player and robust queue controls.
+- [ ] Add local media live stream / chunked transfer / audio conversion.
+- [ ] Implement host migration, approval, voting, roles, privacy cleanup and extras.
+- [ ] Add generated PWA and Android icons from root icon.png.
+- [ ] Add Capacitor signed APK workflow and verify release.
 
 ## [NEXT STEP]
-Implement PeerJS room creation/join, room state, participant presence, chat, YouTube queue and permission-checked host commands in app.js.
+Add manifest.json, sw.js and a deterministic icon-generation script; then wire up a Capacitor Android build workflow.
 
 ## [VERIFIED]
 - GitHub repository write permission: VERIFIED.
-- Existing GitHub Pages workflow: one prior dynamic Pages deployment completed successfully; current live page content has not yet been independently verified.
+- Previous dynamic GitHub Pages deployment: SUCCESS (2026-12-17); current application deployment pending.
 - GitHub Actions APK workflow: NOT CONFIGURED.
 - GitHub Releases: none found.
 - Signed APK: NOT BUILT / NOT VERIFIED.
