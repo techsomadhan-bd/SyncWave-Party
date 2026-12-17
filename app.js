@@ -12,7 +12,8 @@ function addMember(id,name){if(!state.members.some(m=>m.id===id))state.members.p
 function handleCommand(conn,msg){if(!state.host)return;const member=state.members.find(m=>m.id===conn.peer);if(!member)return;const permission=state.role[conn.peer]||{};const owner=conn.peer===state.ownerId;const allowed=(key)=>owner||(state.adminId===conn.peer)||permission[key]===true;
 switch(msg.action){
 case'hello':member.name=String(msg.name||'Guest').slice(0,24);break;
-case'chat':state.chat.push({name:member.name,text:String(msg.text||'').slice(0,500)});break;\ncase'reaction':state.chat.push({name:member.name,text:String(msg.reaction||'👍').slice(0,8)});break;
+case'chat':state.chat.push({name:member.name,text:String(msg.text||'').slice(0,500)});break;
+case'reaction':state.chat.push({name:member.name,text:String(msg.reaction||'👍').slice(0,8)});break;
 case'queue-add':if(allowed('queue')){try{const u=new URL(msg.url);if(!['youtube.com','www.youtube.com','youtu.be','music.youtube.com'].includes(u.hostname))throw 0;state.queue.push({url:u.href,title:u.href})}catch{send(conn,{type:'error',message:'Only valid YouTube URLs are accepted.'});return}}else return;break;
 case'queue-remove':if(allowed('queue'))state.queue.splice(Number(msg.index),1);else return;break;
 case'role':if(owner&&msg.target!==state.ownerId)state.role[msg.target]={...(state.role[msg.target]||{}),[msg.permission]:!!msg.value};else return;break;
