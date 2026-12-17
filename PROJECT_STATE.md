@@ -3,41 +3,38 @@
 Last updated: 2026-12-18
 
 ## [COMPLETED]
-- [x] Repository admin/write access confirmed; main branch.
-- [x] Premium responsive liquid-glass UI with Dark/Light styling and reduced-motion support.
-- [x] PWA manifest, service-worker shell, and icon generation from root icon.png.
-- [x] Capacitor configuration and automated signed Android release workflow.
-- [x] PeerJS room creation/join, basic presence, snapshots, chat and YouTube queue scaffolding.
-- [x] Official YouTube IFrame Player API playback and YouTube Data API search UI.
-- [x] Optional Metered Open Relay TURN credentials: per-browser tab session, STUN first then TURN fallback.
-- [x] Room UI controls added for lock, join approval, role management, QR invite, vote skip, sync delay, keep-awake, live media, file share and audio conversion.
-- [x] Peer media calls, chunked file transfer scaffold (16 KiB chunks, 1 GB upper bound), and FFmpeg.wasm local audio conversion scaffold (500 MB upper bound).
-- [x] Local cleanup scaffold clears in-memory queue/chat/member/file state, media streams, wake lock and session TURN credentials on leave/page close.
-- [x] README documents TURN signup, YouTube API key restrictions and Android signing secrets.
-- [x] PWA icon generation workflow now rebases generated asset commits to avoid concurrent push rejection.
-- [x] Workflow removed npm cache requirement without lockfile; JavaScript syntax check added.
-- [x] PKCS12 signing configuration is applied in the generated Android Gradle project.
+- [x] Repository access verified; changes committed directly to main.
+- [x] Premium liquid-glass responsive interface; Dark/Light themes, contrast tokens, reduced-motion support and automatic low-memory mode.
+- [x] Bangla/English interface switching.
+- [x] PeerJS/WebRTC room foundation: room creation/join, snapshots, member presence, chat and queue state.
+- [x] Official visible YouTube IFrame player, direct YouTube/YouTube Music video links, Data API search UI and quota/error messaging.
+- [x] Optional Metered Open Relay TURN credentials; STUN first, TURN appended as relay fallback; API key remains in tab session storage.
+- [x] Roles: owner/Admin transfer and reclaim, per-member play, seek/skip, queue, file-share and remove permissions; host validates commands.
+- [x] Host migration scaffold: pause, 20-second wait, ordered successor election, versioned peer ID, automatic reconnect, owner recovery-key hash, and new-room fallback preserving queue.
+- [x] Room extras: QR/link invite, room lock, join approval, unsaved chat/reactions, vote skip, delay control, screen wake lock and network state.
+- [x] Local live audio/video calls, chunked peer file transfer (16 KiB chunks, up to 1 GB), receiver storage/memory checks, progress and permission-checked guest-to-room relay.
+- [x] Local FFmpeg.wasm Convert to Audio flow (up to 500 MB, with reduced-memory device guard).
+- [x] Privacy cleanup: queue/chat/member/file/stream state is in memory; leave/page close clears session credentials, wake lock and media cache; stale room session cleared on next launch.
+- [x] PWA manifest/service worker; icon generator produces favicon.png, icon-192.png, icon-512.png, apple-touch-icon.png and assets/icon.png from root icon.png.
+- [x] Capacitor Android wrapper and GitHub Actions signed PKCS12 APK workflow; versionCode uses run number; Release is published as v1.0.<run_number> and marked latest.
+- [x] README includes TURN signup, YouTube Data API key restrictions, free quota notes and Android secret names.
 
 ## [IN-PROGRESS]
-- [ ] Verify all recent JavaScript additions with Node syntax check and runtime tests.
-- [ ] Fix Android build: first Gradle run reached signed build stage but failed because runner default Java was too new (class file major 69); workflow now pins Java 21.
-- [ ] Complete and verify host migration, successor election and owner reclaim.
-- [ ] Complete member-level command authorization, join approval UX and queue/player sync edge cases.
-- [ ] Improve file receive storage handling and test large transfers; verify live media on mobile.
-- [ ] Verify ffmpeg.wasm runtime, device memory limits and audio-only conversion.
-- [ ] Verify privacy cleanup after refresh/crash and full PWA behavior.
-- [ ] Verify Pages deployment and signed APK GitHub Release.
-- [ ] Real 2/5/10/20 participant load tests.
+- [ ] Run Node syntax validation on the very latest app.js after the last file-transfer and bilingual updates.
+- [ ] Complete the latest Android build and verify the newest signed APK release.
+- [ ] Verify the latest Pages deployment after the most recent commits.
+- [ ] Phone testing for room connection, host migration, large file transfers, live media, YouTube sync and FFmpeg conversion.
 
 ## [NEXT STEP]
-Wait for the Java 21 workflow run, inspect Node syntax and Gradle logs, then fix the next actual build failure. Continue implementing host migration and device-level behavior after the build is stable.
+Inspect the newest Actions run for the current main commit. Fix any JavaScript or Gradle failure, then verify the deployed site returns HTTP 200 and the latest GitHub Release contains the signed APK.
 
 ## [VERIFIED]
-- GitHub write access: VERIFIED.
-- Icon generation: VERIFIED in Actions; all five generated assets were committed successfully by the workflow.
-- Capacitor add/sync and PKCS12 configuration: VERIFIED in Actions.
-- Previous Android build: FAILED only at Gradle due to Java class-file version mismatch; Java 21 fix committed.
-- Latest APK build and Release: PENDING / NOT VERIFIED.
-- GitHub Pages current deployment: PENDING.
-- Metered Open Relay documentation: 20 GB/month free TURN usage stated; quota and account availability depend on provider account.
-- Real 20-member capacity: NOT TESTED.
+- Repository write access: VERIFIED.
+- Icon generation and Capacitor add/sync: VERIFIED in Actions.
+- Java 21 + PKCS12 signing configuration: VERIFIED in Actions.
+- Android signed release: v1.0.44 / SyncWave-v1.0.44.apk built successfully (4,210,919 bytes); SHA-256 3a93d391548cb173f39a5e159253d2b4c1aad5015593301d88e221ecbc6b70a4.
+- GitHub Pages: LIVE HTTP 200 at https://techsomadhan-bd.github.io/SyncWave-Party/ on the last inspected deployment; latest commits are awaiting redeployment.
+- Latest source build: pending; earlier JavaScript syntax check passed on a previous commit.
+- TURN fallback: configuration implemented; live credential signup and NAT traversal not yet tested.
+- Actual 2/5/10/20 member capacity: NOT TESTED. Do not state 20 as a verified real-world limit.
+- Real Android phone test: NOT PERFORMED.
