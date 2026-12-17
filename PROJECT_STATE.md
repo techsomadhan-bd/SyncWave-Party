@@ -52,7 +52,7 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Durable Object bindings `PARTY_HUB` and `DIRECTORY` uploaded successfully.
 - [x] Independently verified `/api/health`: HTTP 200, `{"ok":true,"service":"SyncWave Party API","version":1}`.
 - [x] Integrated frontend create/join/code lookup/invite/QR/settings/public directory/presence flows; latest UI and Android build workflow #87 succeeded.
-- [x] Latest Worker security/session-validation changes and 90-second directory inactivity timeout deployed successfully in Cloudflare Workflow run #17.
+- [x] Latest Worker security/session-validation and Party Code visibility changes deployed successfully in Cloudflare Workflow run #18 (Worker Version `f63b084a-87ae-42bc-833e-f1cc00386faa`).
 - [ ] Run safe create/join/presence/leave E2E checks; prior browser-run attempt timed out without a known result. Read-only health and public-directory endpoints both return HTTP 200.
 - [ ] Real-device multi-client verification; static source integration does not prove reliable peer connectivity.
 
@@ -67,14 +67,17 @@ Install the latest signed APK and test the checklist in the final project report
 - [x] Added a server-validated admission handshake: host rejects direct PeerJS connections without a live backend session, and invite revocation is checked again before peer admission.
 - [x] Synced join-approval and party-lock settings with the backend while retaining host-side approval UI.
 - [x] Fixed opened invite-fragment parsing and removed a stale TURN setup handler that referenced a deleted UI element; cross-checked all `$()` element references against `index.html` (no missing IDs).
-- [x] Code lookup is denied when Code joining is disabled; public-session admission is revoked if a Party becomes private.
+- [x] Code lookup is denied when Code joining is disabled; Party Code is not returned in preview/join responses when disabled; public-session admission is revoked if a Party becomes private.
+- [x] Preserved backend admission credentials through best-effort host migration and fixed an incoming PeerJS auth-handshake race.
+- [x] Removed stale TURN setup handler; verified every `$()` DOM reference exists in `index.html`.
+- [x] Updated Android CI to skip backend-only (`cloudflare/**`, `wrangler.toml`) and documentation-only changes.
 - [x] Worker tracks host as a presence session; member count uses active session count.
 - [x] README documents API routes and metadata-only storage/privacy model.
 - [x] Worker deployment run #13 succeeded; Worker health endpoint returned HTTP 200.
 - [x] Android/PWA workflow run #87 succeeded after frontend integration.
 - [ ] Safe E2E test call timed out before returning; execution outcome is unknown, so no E2E pass is claimed.
 - [ ] Browser-level invite click-through and multi-device media/session behavior remain unverified.
-- [ ] Latest Android release workflow #95 is queued; earlier #93/#94 were superseded/cancelled by subsequent source fixes. Do not treat them as release builds.
+- [ ] Latest Android release workflow #99 is running after the final frontend/CI fixes; earlier runs #93–#98 were superseded/cancelled. Do not treat them as release builds until #99 completes.
 - [ ] Latest Worker change shortens public directory freshness to 90 seconds; deployment pending.
 
 ## [VERIFIED]
