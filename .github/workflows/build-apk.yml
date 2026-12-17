@@ -32,6 +32,7 @@ jobs:
           git add favicon.png icon-192.png icon-512.png apple-touch-icon.png assets/icon.png
           if ! git diff --cached --quiet; then
             git commit -m "chore: generate app icons from icon.png"
+            git pull --rebase origin main
             git push
           fi
       - name: Set up Node
