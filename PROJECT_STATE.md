@@ -2,6 +2,25 @@
 
 Last updated: 2026-12-18
 
+## [NEW WORK — IN PROGRESS]
+- [x] Confirmed repository admin/push access and reviewed current frontend, Android workflow and state.
+- [x] Renamed primary user-facing Room wording to Party in the landing UI; hidden manual TURN setup from normal users.
+- [x] Added automatic device-local Guest Profile with generated display name and editable name persistence.
+- [x] Replaced mandatory YouTube Data API key prompt with external YouTube search; direct official YouTube player remains available.
+- [x] Added Cloudflare Worker + Durable Object starter API for Party metadata, public directory, private invite-method enforcement, guest sessions and activity presence.
+- [x] Added Wrangler configuration and a GitHub Actions deployment workflow that safely skips until Cloudflare secrets are configured.
+- [ ] Connect frontend create/join/invite/party settings and public directory to the deployed Worker.
+- [ ] Add party chat delivery/presence integration and enforce moderation controls across all clients.
+- [ ] Add audio/video member-level mute and camera controls; current live media flow is not yet a full group call system.
+- [ ] Implement and test party activity indicator, account/profile photo and ranking only if they can be done without persistent media storage or unsafe client trust.
+- [ ] Run Worker unit/integration tests, Android build, Pages smoke tests and multi-device tests.
+
+## [BLOCKERS / OWNER ACTION]
+- Cloudflare Worker deployment requires repository Actions secrets `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`; user has created the Cloudflare account but has not yet supplied these via GitHub Secrets.
+- Worker API is committed but NOT deployed; frontend is NOT yet connected to it. Public directory and server-enforced invite toggles are not live.
+- Frontend guest profile is device-local only; no cross-device permanent account has been implemented.
+
+
 ## [COMPLETED]
 - [x] Repository access verified; work committed directly to main.
 - [x] Premium liquid-glass responsive interface with Dark/Light themes, design tokens, contrast, reduced-motion and low-memory mode.
