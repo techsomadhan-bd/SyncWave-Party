@@ -40,13 +40,13 @@ export class PartyHub {
     if(!allowed||!valid)return json({error:'This party is private or this invite method is disabled'},403);
    }else if(method!=='public'&&method!=='code'&&method!=='link'&&method!=='qr')return json({error:'Invalid join method'},400);
    else if(method!=='public'&&p.join?.[method]===false)return json({error:'This invite method is disabled'},403);
-   return json({id:p.id,code:p.code,peerId:p.peerId,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',approval:!!p.approval});
+   return json({id:p.id,code:p.code,peerId:p.peerId,name:p.name,visibility:p.visibility,memberCount:p.memberCount||0,activity:p.activity||'muted',approval:!!p.approval,locked:!!p.locked});
   }
   if(path==='settings'&&req.method==='POST'){
    if(!owner)return json({error:'Owner authorization required'},403);
    const b=await req.json();if(typeof b.name==='string')p.name=b.name.slice(0,48);if(['public','private'].includes(b.visibility))p.visibility=b.visibility;
    if(b.join&&typeof b.join==='object')for(const k of ['code','link','qr'])if(typeof b.join[k]==='boolean')p.join[k]=b.join[k];
-   if(typeof b.approval==='boolean')p.approval=b.approval;
+   if(typeof b.approval==='boolean')p.approval=b.approval;if(typeof b.locked==='boolean')p.locked=b.locked;
    await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});return json({ok:true});
   }
   if(path==='join'&&req.method==='POST'){
@@ -55,7 +55,6 @@ export class PartyHub {
     const valid=method==='code'?value.toUpperCase()===p.code:method==='link'?value===p.linkToken:method==='qr'?value===p.qrToken:false;
     if(!p.join?.[method]||!valid)return json({error:'Join method disabled or invalid invite'},403);
    }else if(method!=='public'&&p.join?.[method]===false)return json({error:'Join method disabled'},403);
-   if(p.approval&&!owner)return json({pending:true,message:'Waiting for host approval'});
    const session=token(),now=Date.now();let sessions=(await this.state.storage.get('sessions'))||{};for(const [key,value] of Object.entries(sessions))if(now-(value.lastSeen||value.joinedAt||0)>90000)delete sessions[key];sessions[session]={name:String(b.name||'Guest').slice(0,24),joinedAt:now,lastSeen:now};await this.state.storage.put('sessions',sessions);p.memberCount=Object.keys(sessions).length;await this.state.storage.put('party',p);const dir=await actor(this.env,'public-directory','DIRECTORY');await dir.fetch('https://directory/upsert',{method:'POST',body:JSON.stringify(p)});
    return json({ok:true,session,peerId:p.peerId,invites:{link:p.join?.link?p.linkToken:null,qr:p.join?.qr?p.qrToken:null},party:{id:p.id,code:p.code,peerId:p.peerId,name:p.name,memberCount:p.memberCount}});
   }
