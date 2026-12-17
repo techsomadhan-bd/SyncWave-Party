@@ -3,33 +3,33 @@
 Last updated: 2026-12-18
 
 ## [COMPLETED]
-- [x] Repository admin/write access confirmed; default branch main.
-- [x] Liquid-glass responsive UI foundation, Dark/Light themes and reduced-motion styles.
-- [x] PeerJS room skeleton: create/join, room snapshots, member presence, chat and host-side command validation scaffold.
-- [x] PWA manifest and offline service-worker shell.
-- [x] Automated icon generation from root icon.png for browser, PWA, Apple and Android source assets.
-- [x] Capacitor 7 wrapper configuration and dependency manifest.
-- [x] GitHub Actions workflow for icon generation, Capacitor Android build, PKCS12 signing and GitHub Release publishing.
-- [x] Official YouTube IFrame Player API integration scaffold and direct YouTube URL playback.
-- [x] YouTube Data API search UI; API key is requested at runtime and not persisted by the app.
-- [x] Removed npm cache dependency on a missing lockfile in the Android workflow.
+- [x] Repository write access confirmed; main branch.
+- [x] Responsive liquid-glass UI with Dark/Light styling and reduced-motion support.
+- [x] PeerJS room skeleton: room creation/join, presence, snapshots, chat, queue and host-side permission checks scaffold.
+- [x] Official YouTube IFrame Player API playback integration and Data API search interface.
+- [x] YouTube search key requested at runtime; no key stored by app.
+- [x] PWA manifest, service-worker shell and deterministic icon generator from root icon.png.
+- [x] Capacitor configuration and Android signing workflow.
+- [x] TURN configuration button: optional Metered Open Relay ICE credentials are fetched per client, STUN entries kept before TURN, and API key is held only in sessionStorage.
+- [x] README setup documentation, YouTube key restrictions and TURN signup notes.
+- [x] Android workflow now validates app.js syntax and rebases icon-generation commit before push to avoid concurrent update rejection.
+- [x] Explicit PKCS12 store type added to release signing configuration.
 
 ## [IN-PROGRESS]
-- [ ] Validate JavaScript and fix first-run integration issues.
-- [ ] Complete YouTube playback synchronization and queue control.
-- [ ] Implement local live media and private chunked transfer.
-- [ ] Implement audio-only / ffmpeg.wasm conversion.
-- [ ] Implement deterministic host migration, role grants, join approval and vote-skip.
-- [ ] Implement privacy cleanup and remaining UX controls.
-- [ ] Verify live Pages, Actions and signed Release APK.
-- [ ] Conduct real 2/5/10/20 participant tests.
+- [ ] Verify workflow YAML / JavaScript / Capacitor build with actual Actions run.
+- [ ] Implement roles, join approval, room lock UX, QR invite, reactions, vote-skip and keep-awake.
+- [ ] Implement host migration and reliable reconnect.
+- [ ] Implement local live stream, chunked transfer and ffmpeg.wasm audio conversion.
+- [ ] Complete privacy cleanup, PWA behavior and Android verification.
+- [ ] Run real 2/5/10/20 participant tests.
 
 ## [NEXT STEP]
-Inspect the first active build run and its job logs; meanwhile harden the PeerJS handshake, state replication and host-loss recovery.
+Review the latest GitHub Actions job logs and correct any errors from the icon generation, npm install, Capacitor Android setup or PKCS12 signing stages. Continue room features after build validation.
 
 ## [VERIFIED]
-- GitHub repository write access: VERIFIED.
-- GitHub Pages: prior deployment succeeded; current updated deployment is pending.
-- APK workflow: committed; latest execution is queued/pending, no successful signed APK verified yet.
-- GitHub Release: none verified.
-- TURN fallback and 20-member capacity: NOT VERIFIED.
+- GitHub write access: VERIFIED.
+- Prior Pages deployment: SUCCESS; latest deployment is pending.
+- Current APK workflow: one prior run failed during generated-icon push because a concurrent commit made the push non-fast-forward; rebase fix is committed, latest run pending.
+- Signed APK / GitHub Release: NOT VERIFIED.
+- Metered Open Relay free quota: documentation currently states 20 GB/month; runtime credentials require user's own Metered account/API key.
+- 20-member real capacity: NOT TESTED.
