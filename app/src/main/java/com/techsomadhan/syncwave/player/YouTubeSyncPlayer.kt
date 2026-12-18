@@ -14,10 +14,10 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.Abs
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
 object YouTubeUrlParser {
-    private val regex = Regex("(?:v=|youtu\.be/|shorts/|embed/)([a-zA-Z0-9_-]{11})")
+    private val regex = Regex("""(?:v=|youtu\.be/|shorts/|embed/)([a-zA-Z0-9_-]{11})""")
     fun extractId(input: String): String? {
         val trimmed = input.trim()
-        if (trimmed.matches(Regex("^[a-zA-Z0-9_-]{11}$"))) return trimmed
+        if (trimmed.matches(Regex("""^[a-zA-Z0-9_-]{11}$"""))) return trimmed
         return regex.find(trimmed)?.groupValues?.getOrNull(1)
     }
 }
