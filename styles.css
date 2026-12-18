@@ -101,3 +101,12 @@ nav, .bottom-nav {
 @keyframes modalSpring { from { transform: translateY(36px) scale(0.96); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
 #toast-host { position: fixed; top: calc(var(--safe-top) + 68px); left: 50%; transform: translateX(-50%); z-index: 300; width: 90%; max-width: 420px; pointer-events: none; display: flex; flex-direction: column; gap: 8px; }
 ::-webkit-scrollbar { width: 0px; height: 0px; }
+
+/* Force hide closed modals on startup */
+.hidden, [hidden], [aria-hidden="true"],
+#modal-create.hidden, #modal-join.hidden, #modal-search.hidden, #modal-settings.hidden, #modal-share.hidden {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
