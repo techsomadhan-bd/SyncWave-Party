@@ -56,7 +56,7 @@ jobs:
       - name: Prepare Capacitor web directory
         run: |
           mkdir -p www
-          cp index.html styles.css app.js manifest.json sw.js icon.png favicon.png icon-192.png icon-512.png apple-touch-icon.png www/
+          cp index.html styles.css -r js manifest.json sw.js icon.png favicon.png icon-192.png icon-512.png apple-touch-icon.png www/
       - name: Add Android platform
         run: npx cap add android
       - name: Sync Capacitor
