@@ -1,0 +1,13 @@
+name = "syncwave-party-api"
+main = "cloudflare/worker.js"
+compatibility_date = "2026-12-01"
+
+[durable_objects]
+bindings = [
+  { name = "PARTY_HUB", class_name = "PartyHub" },
+  { name = "DIRECTORY", class_name = "PartyDirectory" }
+]
+
+[[migrations]]
+tag = "v1"
+new_classes = ["PartyHub", "PartyDirectory"]

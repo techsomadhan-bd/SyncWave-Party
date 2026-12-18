@@ -1,0 +1,61 @@
+name: Build Native Android APK
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install pillow
+          python scripts/generate-icons.py
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle Wrapper
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Decode Keystore
+        run: |
+          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 -d > app/release.jks
+
+      - name: Build Signed Release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          gradle assembleRelease             -Pandroid.injected.signing.store.file=$PWD/app/release.jks             -Pandroid.injected.signing.store.password=$KEYSTORE_PASSWORD             -Pandroid.injected.signing.key.alias=$KEY_ALIAS             -Pandroid.injected.signing.key.password=$KEY_PASSWORD
+
+      - name: Prepare Release APK
+        run: |
+          APK_PATH=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          cp "$APK_PATH" SyncWave-Native-v1.0.${{ github.run_number }}-test.apk
+
+      - name: Cleanup Old Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release list --json tagName -q '.[].tagName' | xargs -r -n1 gh release delete --yes --cleanup-tag
+
+      - name: Publish Test APK Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}-test
+          name: SyncWave Native Test v1.0.${{ github.run_number }}
+          prerelease: true
+          files: SyncWave-Native-v1.0.${{ github.run_number }}-test.apk
