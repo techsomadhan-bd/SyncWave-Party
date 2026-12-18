@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0b0b14">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="SyncWave by TechSomadhan - watch and listen together in perfect sync.">
-<title>SyncWave by TechSomadhan</title>
+<meta name="description" content="SyncWave - watch and listen together in perfect sync.">
+<title>SyncWave</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="styles.css">
 
@@ -18,7 +18,7 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-logo" aria-hidden="true">🌊</div>
-      <div class="brand-text"><b>SyncWave</b><small>by TechSomadhan</small></div>
+      <div class="brand-text"><b>SyncWave</b></div>
     </div>
     <div class="conn" id="connection-status" role="status" aria-live="polite"><span class="dot" id="conn-dot"></span><span id="conn-text">Connecting</span></div>
   </header>
@@ -49,7 +49,7 @@
         <div class="empty"><span>🎵</span>No parties yet. Create or join one to get started.</div>
       </div>
 
-      <div class="footer-brand">SyncWave by TechSomadhan</div>
+      <div class="footer-brand">SyncWave</div>
     </section>
 
     <!-- DISCOVER -->
@@ -188,8 +188,15 @@
       <div class="card" id="leave-card" hidden>
         <button class="btn btn-danger btn-block" id="btn-leave-party">Leave current party</button>
       </div>
-      <div class="footer-brand">SyncWave by TechSomadhan · v1.0</div>
-    </section>
+      <div class="footer-brand">SyncWave · v1.0</div>
+    <div class="card" id="about-syncwave-card" style="margin-top:12px;">
+  <h3 style="font-size:1rem;margin-bottom:6px;">About SyncWave</h3>
+  <p style="font-size:0.84rem;color:#94a3b8;line-height:1.5;">Synchronized group music and video party platform with real-time WebRTC audio/video, shared queues, and instant peer-to-peer rooms.</p>
+  <div style="margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.1);display:flex;justify-content:space-between;font-size:0.8rem;color:#38bdf8;">
+    <span>Developed by TechSomadhan</span>
+    <span>Version 2.0 Native</span>
+  </div>
+</div></section>
   </main>
 
   <nav class="bottom-nav" aria-label="Main navigation">
@@ -323,7 +330,7 @@
 
 <!-- Libraries -->
 <script src="js/vendor/peerjs.min.js/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="js/vendor/qrcode.min.js"></script>
 
 <!-- UI shell: navigation, tabs, modals, toasts (view layer only) -->
 <script>
@@ -442,7 +449,7 @@
   copyFrom("#btn-copy-link","#share-link");
   $("#btn-native-share").addEventListener("click",function(){
     var link=$("#share-link").value,code=$("#share-code").value;
-    if(navigator.share){navigator.share({title:"SyncWave by TechSomadhan",text:"Join my SyncWave party! Code: "+code,url:link}).catch(function(){})}
+    if(navigator.share){navigator.share({title:"SyncWave",text:"Join my SyncWave party! Code: "+code,url:link}).catch(function(){})}
     else{UI.toast("Sharing not supported. Use Copy.")}
   });
 

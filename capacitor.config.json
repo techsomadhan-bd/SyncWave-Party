@@ -1,1 +1,17 @@
-{"appId":"com.techsomadhan.syncwave","appName":"SyncWave by TechSomadhan","webDir":"www","server":{"url":"https://techsomadhan-bd.github.io/SyncWave-Party/","cleartext":false,"allowNavigation":["techsomadhan-bd.github.io","www.youtube.com","youtube.com","music.youtube.com","youtu.be"]},"android":{"allowMixedContent":false}}
+{
+  "appId": "com.techsomadhan.syncwave",
+  "appName": "SyncWave",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1000,
+      "backgroundColor": "#050711",
+      "showSpinner": false
+    }
+  }
+}
