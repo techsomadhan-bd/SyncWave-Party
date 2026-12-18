@@ -52,7 +52,7 @@ jobs:
       - name: Install dependencies and validate JavaScript
         run: |
           npm install
-          node --check app.js
+          node --check js/api.js && node --check js/player.js && node --check js/webrtc.js && node --check js/app.js
       - name: Prepare Capacitor web directory
         run: |
           mkdir -p www
