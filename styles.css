@@ -110,3 +110,14 @@ nav, .bottom-nav {
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+/* Hide modals by default; show only when opened via JS */
+.modal {
+  display: none !important;
+}
+.modal.open, .modal.active, .modal.show, .modal[style*="display: flex"], .modal[style*="display: block"] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
