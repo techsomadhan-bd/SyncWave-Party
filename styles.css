@@ -1,17 +1,14 @@
 :root {
-  --bg-deep: #060913;
-  --glass-bg: rgba(255, 255, 255, 0.06);
-  --glass-strong: rgba(15, 21, 38, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.12);
+  --bg-deep: #050711;
+  --glass-bg: rgba(255, 255, 255, 0.065);
+  --glass-border: rgba(255, 255, 255, 0.14);
   --primary: #6366f1;
   --cyan: #06b6d4;
   --pink: #ec4899;
   --text: #f8fafc;
   --muted: #94a3b8;
-  --success: #10b981;
-  --danger: #ef4444;
-  --safe-top: env(safe-area-inset-top, 10px);
-  --safe-bottom: env(safe-area-inset-bottom, 14px);
+  --safe-top: env(safe-area-inset-top, 12px);
+  --safe-bottom: env(safe-area-inset-bottom, 16px);
 }
 
 * {
@@ -19,7 +16,7 @@
   margin: 0;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
-  font-family: 'DM Sans', 'Hind Siliguri', system-ui, -apple-system, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
 
 html, body {
@@ -31,37 +28,36 @@ html, body {
   display: block !important;
 }
 
-/* Multi-color Ambient Liquid-Glass Glow */
-body::before,
-body::after {
+/* Ultra-Premium Animated Ambient Orbs */
+body::before, body::after {
   content: "";
   position: fixed;
-  width: 320px;
-  height: 320px;
+  width: 340px;
+  height: 340px;
   border-radius: 50%;
-  filter: blur(100px);
+  filter: blur(105px);
   z-index: 0;
   pointer-events: none;
-  opacity: 0.5;
-  animation: orbMove 14s ease-in-out infinite alternate;
+  opacity: 0.55;
+  animation: auroraFloat 10s ease-in-out infinite alternate;
 }
 
 body::before {
-  top: -80px;
+  top: -90px;
   left: -80px;
-  background: radial-gradient(circle, #6366f1, #4338ca);
+  background: radial-gradient(circle, #6366f1, #4f46e5);
 }
 
 body::after {
-  bottom: 50px;
+  bottom: 40px;
   right: -80px;
-  background: radial-gradient(circle, #06b6d4, #db2777);
-  animation-delay: -7s;
+  background: radial-gradient(circle, #06b6d4, #ec4899);
+  animation-delay: -5s;
 }
 
-@keyframes orbMove {
+@keyframes auroraFloat {
   0% { transform: translate(0, 0) scale(1); }
-  100% { transform: translate(30px, 40px) scale(1.15); }
+  100% { transform: translate(35px, 45px) scale(1.2); }
 }
 
 #app {
@@ -71,14 +67,14 @@ body::after {
   max-width: 540px;
   min-height: 100dvh;
   margin: 0 auto;
-  padding: calc(var(--safe-top) + 64px) 16px calc(var(--safe-bottom) + 92px);
+  padding: calc(var(--safe-top) + 66px) 16px calc(var(--safe-bottom) + 94px);
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
 
-/* Sticky Top Glass Header */
-#app > header, .app-header, .topbar {
+/* Glass Header */
+#app > header, .topbar {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
@@ -87,123 +83,143 @@ body::after {
   margin: 0 auto;
   z-index: 100;
   padding: calc(var(--safe-top) + 10px) 16px 12px;
-  background: rgba(6, 9, 19, 0.78) !important;
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
+  background: rgba(5, 7, 17, 0.78) !important;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
   border-bottom: 1px solid var(--glass-border);
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
 
-/* Screens */
+/* Screen Transitions */
 #screen-home, #screen-discover, #screen-party, #screen-profile {
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  animation: fadeIn 0.22s ease;
+  animation: screenSlide 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hidden, [hidden] {
   display: none !important;
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes screenSlide {
+  from { opacity: 0; transform: translateY(10px) scale(0.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* Glass Cards & Containers */
+/* Liquid-Glass Cards */
 .card, .panel, .glass, .hero, .party-item, #home-active-card, #leave-card, #no-party > div {
   background: var(--glass-bg) !important;
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
   border: 1px solid var(--glass-border) !important;
-  border-radius: 22px !important;
+  border-radius: 24px !important;
   padding: 18px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease;
 }
 
 .hero {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(6, 182, 212, 0.25)) !important;
-  border: 1px solid rgba(129, 140, 248, 0.42) !important;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.38), rgba(6, 182, 212, 0.28)) !important;
+  border: 1px solid rgba(129, 140, 248, 0.48) !important;
   text-align: center;
-  padding: 24px 18px;
+  padding: 26px 18px;
 }
 
-/* Buttons */
+/* Interactive Animated Buttons */
 button {
+  position: relative;
+  overflow: hidden;
   appearance: none;
   border: 1px solid var(--glass-border);
   background: rgba(255, 255, 255, 0.09);
   color: #ffffff;
-  border-radius: 14px;
-  padding: 11px 16px;
-  font-size: 0.9rem;
+  border-radius: 15px;
+  padding: 12px 16px;
+  font-size: 0.92rem;
   font-weight: 600;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  transition: transform 0.14s ease, opacity 0.2s ease;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
+}
+
+button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255,255,255,0.35) 10%, transparent 10.01%);
+  transform: scale(10);
+  opacity: 0;
+  transition: transform 0.45s, opacity 0.6s;
+}
+
+button:active::after {
+  transform: scale(0);
+  opacity: 0.4;
+  transition: 0s;
 }
 
 button:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
 }
 
 #btn-create-party, #btn-create-confirm, #btn-join-confirm, #btn-save-profile, #btn-settings-save, #btn-add-url, #btn-start-call, .primary {
   background: linear-gradient(135deg, #6366f1, #06b6d4) !important;
   border: none !important;
-  box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
   color: #fff !important;
 }
 
 #btn-leave-party, #btn-end-call, #btn-settings-end, .danger {
-  background: rgba(239, 68, 68, 0.18) !important;
-  border: 1px solid rgba(239, 68, 68, 0.42) !important;
+  background: rgba(239, 68, 68, 0.2) !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
   color: #fca5a5 !important;
 }
 
 /* Inputs */
 input[type="text"], input[type="url"], input[type="search"], select, textarea {
   width: 100%;
-  background: rgba(6, 9, 19, 0.72) !important;
+  background: rgba(5, 7, 17, 0.75) !important;
   border: 1px solid var(--glass-border) !important;
-  border-radius: 14px;
-  padding: 12px 14px;
+  border-radius: 15px;
+  padding: 13px 15px;
   color: #ffffff !important;
-  font-size: 0.94rem;
+  font-size: 0.95rem;
   outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 input:focus, select:focus, textarea:focus {
-  border-color: var(--primary) !important;
-  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+  border-color: var(--cyan) !important;
+  box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.25);
 }
 
-/* Party Sub-Tabs (Player, Call, Chat, Members) */
+/* Sub-Tabs & Video/Chat */
 #tab-player, #tab-call, #tab-chat, #tab-members, #jtab-code, #jtab-link, #jtab-qr {
   flex: 1;
-  padding: 9px 8px;
+  padding: 10px 8px;
   font-size: 0.82rem;
-  border-radius: 12px;
+  border-radius: 13px;
 }
 
 .tab-active, [aria-selected="true"], #tab-player.active, #tab-call.active, #tab-chat.active, #tab-members.active, #jtab-code.active, #jtab-link.active, #jtab-qr.active {
-  background: rgba(99, 102, 241, 0.28) !important;
-  border-color: rgba(129, 140, 248, 0.5) !important;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.35), rgba(6, 182, 212, 0.25)) !important;
+  border-color: rgba(56, 189, 248, 0.5) !important;
   color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
 }
 
-/* Video & Player Area */
 #player, #video-grid {
   width: 100%;
-  border-radius: 16px;
+  border-radius: 18px;
   overflow: hidden;
-  background: #03050a;
+  background: #02040a;
   border: 1px solid var(--glass-border);
 }
 
@@ -218,70 +234,71 @@ input:focus, select:focus, textarea:focus {
   width: 100%;
   aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 12px;
-  background: #0d1324;
+  border-radius: 14px;
+  background: #0c1222;
 }
 
-/* Chat Area */
 #chat-messages {
   max-height: 280px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 10px;
-  background: rgba(4, 7, 15, 0.55);
-  border-radius: 14px;
+  padding: 12px;
+  background: rgba(4, 6, 14, 0.6);
+  border-radius: 16px;
   border: 1px solid var(--glass-border);
 }
 
-/* Floating Bottom Navigation */
+/* Floating Animated Bottom Nav */
 nav, .bottom-nav {
   position: fixed !important;
-  bottom: calc(var(--safe-bottom) + 6px) !important;
-  left: 12px !important;
-  right: 12px !important;
-  max-width: 516px;
+  bottom: calc(var(--safe-bottom) + 8px) !important;
+  left: 14px !important;
+  right: 14px !important;
+  max-width: 512px;
   margin: 0 auto;
   z-index: 120;
-  background: rgba(11, 16, 30, 0.86) !important;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  border-radius: 24px !important;
+  background: rgba(10, 14, 28, 0.88) !important;
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  border-radius: 26px !important;
   padding: 6px;
   display: flex;
   justify-content: space-around;
   align-items: center;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
 }
 
 #nav-home, #nav-discover, #nav-party, #nav-profile {
   flex: 1;
   background: transparent;
   border: none;
-  padding: 8px 4px;
-  border-radius: 18px;
+  padding: 9px 4px;
+  border-radius: 20px;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   color: var(--muted);
+  transition: all 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 #nav-home.active, #nav-discover.active, #nav-party.active, #nav-profile.active {
-  background: linear-gradient(135deg, rgba(99, 102, 241, 0.28), rgba(6, 182, 212, 0.2)) !important;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.34), rgba(6, 182, 212, 0.24)) !important;
   color: #38bdf8 !important;
-  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
+  transform: translateY(-2px);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4), 0 6px 16px rgba(6, 182, 212, 0.25);
 }
 
-/* Custom Bottom-Sheet Modals */
+/* Animated Bottom-Sheet Modals */
 #modal-create, #modal-join, #modal-search, #modal-settings, #modal-share {
   position: fixed !important;
   inset: 0 !important;
   z-index: 200;
-  background: rgba(2, 4, 10, 0.8) !important;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(2, 4, 10, 0.82) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -293,23 +310,22 @@ nav, .bottom-nav {
   max-width: 490px;
   max-height: 86dvh;
   overflow-y: auto;
-  background: #0f1629 !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  border-radius: 26px !important;
-  padding: 20px;
-  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.65);
-  animation: sheetUp 0.22s ease-out;
+  background: #0d1326 !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 28px !important;
+  padding: 22px;
+  box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.75);
+  animation: modalSpring 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes sheetUp {
-  from { transform: translateY(24px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+@keyframes modalSpring {
+  from { transform: translateY(36px) scale(0.96); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
 }
 
-/* Toast Notification */
 #toast-host {
   position: fixed;
-  top: calc(var(--safe-top) + 66px);
+  top: calc(var(--safe-top) + 68px);
   left: 50%;
   transform: translateX(-50%);
   z-index: 300;
@@ -321,8 +337,4 @@ nav, .bottom-nav {
   gap: 8px;
 }
 
-/* Hide extra scrollbar line on mobile */
-::-webkit-scrollbar {
-  width: 0px;
-  height: 0px;
-}
+::-webkit-scrollbar { width: 0px; height: 0px; }
