@@ -11,215 +11,246 @@ function json(data, status = 200) {
   });
 }
 
-function genCode() {
+function makeCode() {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
-  for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  for (let i = 0; i < 6; i++) {
+    out += chars[Math.floor(Math.random() * chars.length)];
+  }
   return out;
 }
-
-export default {
-  async fetch(request, env) {
-    if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
-    const url = new URL(request.url);
-    const path = url.pathname;
-
-    if (path === "/api/health") {
-      return json({ ok: true, directory: !!env.DIRECTORY, partyHub: !!env.PARTY_HUB, brand: "TechSomadhan" });
-    }
-
-    const dirId = env.DIRECTORY.idFromName("global-directory");
-    const dirStub = env.DIRECTORY.get(dirId);
-
-    if (path === "/api/parties" && request.method === "GET") {
-      return dirStub.fetch("https://internal/list");
-    }
-
-    if (path === "/api/lookup" && request.method === "GET") {
-      const code = (url.searchParams.get("code") || "").trim().toUpperCase();
-      return dirStub.fetch(`https://internal/lookup?code=${encodeURIComponent(code)}`);
-    }
-
-    if (path === "/api/parties" && request.method === "POST") {
-      const body = await request.json();
-      const partyId = crypto.randomUUID();
-      const partyCode = genCode();
-      const ownerToken = crypto.randomUUID();
-      const hubStub = env.PARTY_HUB.get(env.PARTY_HUB.idFromName(partyId));
-      const payload = { ...body, partyId, partyCode, ownerToken };
-      const res = await hubStub.fetch("https://internal/init", {
-        method: "POST",
-        body: JSON.stringify(payload)
-      });
-      const data = await res.json();
-      if (data.ok) {
-        await dirStub.fetch("https://internal/upsert", {
-          method: "POST",
-          body: JSON.stringify(data.summary)
-        });
-      }
-      return json(data);
-    }
-
-    const match = path.match(/^\/api\/parties\/([^\/]+)\/(preview|join|approve|settings|presence|leave)$/);
-    if (match) {
-      const [, partyId, action] = match;
-      const hubStub = env.PARTY_HUB.get(env.PARTY_HUB.idFromName(partyId));
-      const bodyText = request.method === "POST" ? await request.text() : undefined;
-      const res = await hubStub.fetch(`https://internal/${action}`, {
-        method: request.method,
-        body: bodyText
-      });
-      const data = await res.json();
-      if (data.summary) {
-        await dirStub.fetch("https://internal/upsert", {
-          method: "POST",
-          body: JSON.stringify(data.summary)
-        });
-      }
-      return json(data, res.status);
-    }
-
-    return json({ ok: false, error: "Not found" }, 404);
-  }
-};
 
 export class PartyDirectory {
   constructor(state) {
     this.state = state;
   }
+
   async fetch(request) {
     const url = new URL(request.url);
-    let list = (await this.state.storage.get("parties")) || {};
-    const now = Date.now();
-    for (const k of Object.keys(list)) {
-      if (now - list[k].updatedAt > 90000) delete list[k];
-    }
-    if (url.pathname === "/upsert") {
+    if (request.method === "POST" && url.pathname === "/upsert") {
       const item = await request.json();
-      item.updatedAt = now;
-      list[item.partyId] = item;
-      await this.state.storage.put("parties", list);
+      const map = (await this.state.storage.get("parties")) || {};
+      const codes = (await this.state.storage.get("codes")) || {};
+      codes[String(item.partyCode || "").toUpperCase()] = item.partyId;
+      if (item.visibility === "public" && !item.locked) {
+        map[item.partyId] = { ...item, updatedAt: Date.now() };
+      } else {
+        delete map[item.partyId];
+      }
+      await this.state.storage.put("parties", map);
+      await this.state.storage.put("codes", codes);
       return json({ ok: true });
     }
-    if (url.pathname === "/lookup") {
-      const code = url.searchParams.get("code");
-      const found = Object.values(list).find(p => p.partyCode === code);
-      if (!found) return json({ ok: false, error: "Invalid or expired Party Code" }, 404);
-      return json({ ok: true, partyId: found.partyId });
+
+    if (request.method === "GET" && url.pathname === "/list") {
+      const map = (await this.state.storage.get("parties")) || {};
+      const cutoff = Date.now() - 90000;
+      const list = Object.values(map)
+        .filter((p) => (p.updatedAt || 0) >= cutoff)
+        .sort((a, b) => (b.memberCount || 1) - (a.memberCount || 1))
+        .slice(0, 100);
+      return json({ ok: true, parties: list });
     }
-    const publicList = Object.values(list).filter(p => p.visibility === "public").slice(0, 100);
-    await this.state.storage.put("parties", list);
-    return json({ ok: true, parties: publicList });
+
+    if (request.method === "GET" && url.pathname === "/lookup") {
+      const code = (url.searchParams.get("code") || "").trim().toUpperCase();
+      const codes = (await this.state.storage.get("codes")) || {};
+      const partyId = codes[code];
+      if (!partyId) return json({ ok: false, error: "Party code not found" }, 404);
+      return json({ ok: true, partyId });
+    }
+
+    return json({ ok: false, error: "Not found" }, 404);
   }
 }
 
 export class PartyHub {
-  constructor(state) {
+  constructor(state, env) {
     this.state = state;
+    this.env = env;
   }
-  summary(p) {
-    return {
-      partyId: p.partyId,
-      partyCode: p.partyCode,
-      title: p.title,
-      hostName: p.hostName,
-      visibility: p.visibility,
-      locked: p.locked,
-      approvalRequired: p.approvalRequired,
-      inviteMethods: p.inviteMethods,
-      memberCount: Object.keys(p.members || {}).length
-    };
+
+  async syncDirectory(party) {
+    const dir = this.env.DIRECTORY.get(this.env.DIRECTORY.idFromName("global"));
+    await dir.fetch("https://internal/upsert", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        partyId: party.partyId,
+        partyCode: party.partyCode,
+        title: party.title,
+        hostName: party.hostName,
+        visibility: party.visibility,
+        locked: party.locked,
+        memberCount: party.members.length
+      })
+    });
   }
+
   async fetch(request) {
     const url = new URL(request.url);
-    let p = await this.state.storage.get("party");
+    const parts = url.pathname.split("/").filter(Boolean);
+    const action = parts[3] || "";
 
-    if (url.pathname === "/init") {
-      const b = await request.json();
-      p = {
-        partyId: b.partyId,
-        partyCode: b.partyCode,
-        ownerToken: b.ownerToken,
-        title: b.title || "SyncWave Party",
-        hostName: b.hostName || "Host",
-        hostPeerId: b.hostPeerId || "",
-        visibility: b.visibility === "private" ? "private" : "public",
-        locked: !!b.locked,
-        approvalRequired: !!b.approvalRequired,
+    if (request.method === "POST" && action === "init") {
+      const body = await request.json();
+      const party = {
+        partyId: body.partyId,
+        partyCode: body.partyCode,
+        title: body.title || "SyncWave Party",
+        hostName: body.hostName || "Host",
+        hostPeerId: body.hostPeerId || "",
+        ownerToken: body.ownerToken,
+        visibility: body.visibility === "private" ? "private" : "public",
+        locked: false,
+        approvalRequired: Boolean(body.approvalRequired),
         inviteMethods: {
-          code: b.inviteMethods?.code !== false,
-          link: b.inviteMethods?.link !== false,
-          qr: b.inviteMethods?.qr !== false
+          code: body.inviteMethods?.code !== false,
+          link: body.inviteMethods?.link !== false,
+          qr: body.inviteMethods?.qr !== false
         },
-        members: {
-          [b.hostPeerId || "host"]: { name: b.hostName || "Host", role: "owner", lastSeen: Date.now() }
-        },
-        pending: {}
+        members: [
+          {
+            peerId: body.hostPeerId || "host",
+            name: body.hostName || "Host",
+            role: "OWNER",
+            lastSeen: Date.now()
+          }
+        ]
       };
-      await this.state.storage.put("party", p);
-      return json({ ok: true, party: p, summary: this.summary(p) });
+      await this.state.storage.put("party", party);
+      await this.syncDirectory(party);
+      return json({ ok: true, party });
     }
 
-    if (!p) return json({ ok: false, error: "Party not found" }, 404);
+    const party = await this.state.storage.get("party");
+    if (!party) return json({ ok: false, error: "Party not found" }, 404);
 
-    if (url.pathname === "/preview") {
-      return json({ ok: true, preview: this.summary(p) });
-    }
-
-    const b = request.method === "POST" ? await request.json() : {};
-
-    if (url.pathname === "/join") {
-      if (p.locked) return json({ ok: false, error: "Party is locked by Host" }, 403);
-      const method = b.method || "code";
-      if (method === "code" && !p.inviteMethods.code) return json({ ok: false, error: "Join by Code is disabled" }, 403);
-      if (method === "link" && !p.inviteMethods.link) return json({ ok: false, error: "Join by Link is disabled" }, 403);
-      if (method === "qr" && !p.inviteMethods.qr) return json({ ok: false, error: "Join by QR is disabled" }, 403);
-
-      const peerId = b.peerId || crypto.randomUUID();
-      if (p.approvalRequired && !p.members[peerId]) {
-        p.pending[peerId] = { peerId, name: b.name || "Guest", requestedAt: Date.now() };
-        await this.state.storage.put("party", p);
-        return json({ ok: true, status: "pending", peerId });
+    if (request.method === "POST" && action === "join") {
+      const body = await request.json();
+      const method = body.method || "code";
+      if (party.locked) return json({ ok: false, error: "Party is locked" }, 403);
+      if (method === "code" && !party.inviteMethods.code) {
+        return json({ ok: false, error: "Code join is disabled" }, 403);
       }
-      p.members[peerId] = { name: b.name || "Guest", role: "member", lastSeen: Date.now() };
-      await this.state.storage.put("party", p);
-      return json({ ok: true, status: "joined", party: p, summary: this.summary(p) });
-    }
-
-    if (url.pathname === "/approve") {
-      if (b.ownerToken !== p.ownerToken) return json({ ok: false, error: "Unauthorized" }, 401);
-      const target = p.pending[b.peerId];
-      if (target) {
-        delete p.pending[b.peerId];
-        if (b.approve) p.members[b.peerId] = { name: target.name, role: "member", lastSeen: Date.now() };
+      if (method === "link" && !party.inviteMethods.link) {
+        return json({ ok: false, error: "Link join is disabled" }, 403);
       }
-      await this.state.storage.put("party", p);
-      return json({ ok: true, party: p, summary: this.summary(p) });
+      if (method === "qr" && !party.inviteMethods.qr) {
+        return json({ ok: false, error: "QR join is disabled" }, 403);
+      }
+      if (party.approvalRequired && body.peerId !== party.hostPeerId) {
+        return json({ ok: true, status: "pending", party: null });
+      }
+      const existing = party.members.find((m) => m.peerId === body.peerId);
+      if (existing) {
+        existing.name = body.name || existing.name;
+        existing.lastSeen = Date.now();
+      } else {
+        party.members.push({
+          peerId: body.peerId,
+          name: body.name || "Guest",
+          role: "MEMBER",
+          lastSeen: Date.now()
+        });
+      }
+      await this.state.storage.put("party", party);
+      await this.syncDirectory(party);
+      const { ownerToken, ...safeParty } = party;
+      return json({ ok: true, status: "joined", party: safeParty });
     }
 
-    if (url.pathname === "/settings") {
-      if (b.ownerToken !== p.ownerToken) return json({ ok: false, error: "Unauthorized" }, 401);
-      if (b.visibility) p.visibility = b.visibility;
-      if (typeof b.locked === "boolean") p.locked = b.locked;
-      if (typeof b.approvalRequired === "boolean") p.approvalRequired = b.approvalRequired;
-      if (b.inviteMethods) p.inviteMethods = { ...p.inviteMethods, ...b.inviteMethods };
-      await this.state.storage.put("party", p);
-      return json({ ok: true, party: p, summary: this.summary(p) });
+    if (request.method === "POST" && action === "settings") {
+      const body = await request.json();
+      if (body.ownerToken !== party.ownerToken) {
+        return json({ ok: false, error: "Unauthorized owner token" }, 403);
+      }
+      party.visibility = body.visibility === "private" ? "private" : "public";
+      party.locked = Boolean(body.locked);
+      party.approvalRequired = Boolean(body.approvalRequired);
+      if (body.inviteMethods) {
+        party.inviteMethods = {
+          code: Boolean(body.inviteMethods.code),
+          link: Boolean(body.inviteMethods.link),
+          qr: Boolean(body.inviteMethods.qr)
+        };
+      }
+      await this.state.storage.put("party", party);
+      await this.syncDirectory(party);
+      return json({ ok: true, party });
     }
 
-    if (url.pathname === "/presence") {
-      if (b.peerId && p.members[b.peerId]) p.members[b.peerId].lastSeen = Date.now();
-      await this.state.storage.put("party", p);
-      return json({ ok: true, party: p, summary: this.summary(p) });
+    if (request.method === "POST" && action === "presence") {
+      const body = await request.json();
+      const now = Date.now();
+      party.members = party.members
+        .map((m) => (m.peerId === body.peerId ? { ...m, lastSeen: now } : m))
+        .filter((m) => now - (m.lastSeen || now) < 60000);
+      await this.state.storage.put("party", party);
+      await this.syncDirectory(party);
+      const { ownerToken, ...safeParty } = party;
+      return json({ ok: true, party: safeParty });
     }
 
-    if (url.pathname === "/leave") {
-      if (b.peerId) delete p.members[b.peerId];
-      await this.state.storage.put("party", p);
-      return json({ ok: true, summary: this.summary(p) });
+    if (request.method === "POST" && action === "leave") {
+      const body = await request.json();
+      party.members = party.members.filter((m) => m.peerId !== body.peerId);
+      await this.state.storage.put("party", party);
+      await this.syncDirectory(party);
+      return json({ ok: true });
     }
 
-    return json({ ok: false, error: "Invalid action" }, 400);
+    const { ownerToken, ...safeParty } = party;
+    return json({ ok: true, party: safeParty });
   }
 }
+
+export default {
+  async fetch(request, env) {
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+    const url = new URL(request.url);
+
+    try {
+      if (url.pathname === "/api/health") {
+        return json({
+          ok: true,
+          directory: Boolean(env.DIRECTORY),
+          partyHub: Boolean(env.PARTY_HUB)
+        });
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/parties") {
+        const dir = env.DIRECTORY.get(env.DIRECTORY.idFromName("global"));
+        return dir.fetch("https://internal/list");
+      }
+
+      if (request.method === "GET" && url.pathname === "/api/lookup") {
+        const dir = env.DIRECTORY.get(env.DIRECTORY.idFromName("global"));
+        return dir.fetch(`https://internal/lookup${url.search}`);
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/parties") {
+        const body = await request.json();
+        const partyId = crypto.randomUUID();
+        const partyCode = makeCode();
+        const ownerToken = crypto.randomUUID();
+        const hub = env.PARTY_HUB.get(env.PARTY_HUB.idFromName(partyId));
+        return hub.fetch(`https://internal/api/parties/${partyId}/init`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...body, partyId, partyCode, ownerToken })
+        });
+      }
+
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (parts[0] === "api" && parts[1] === "parties" && parts[2]) {
+        const hub = env.PARTY_HUB.get(env.PARTY_HUB.idFromName(parts[2]));
+        return hub.fetch(request);
+      }
+
+      return json({ ok: false, error: "Route not found" }, 404);
+    } catch (err) {
+      return json({ ok: false, error: String(err?.message || err) }, 500);
+    }
+  }
+};
