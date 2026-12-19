@@ -60,7 +60,10 @@ class PartyApiClient {
             val payload = JSONObject().apply {
                 put("title", title.ifBlank { "SyncWave Party" })
                 put("hostName", hostName.ifBlank { "Host" })
-                put("hostPeerId", hostPeerId.ifBlank { "host" })
+                val safePeer = hostPeerId.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
+                    .let { if (it.length >= 6) it.take(48) else "sw" + java.util.UUID.randomUUID().toString().replace("-", "").take(16) }
+                put("hostPeerId", safePeer)
+                put("peerId", safePeer)
                 put("visibility", visibility)
                 put("approvalRequired", approvalRequired)
                 put("inviteMethods", JSONObject().apply {
