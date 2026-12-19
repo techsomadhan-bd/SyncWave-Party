@@ -14,15 +14,18 @@ class PartyApiClient {
     private val baseUrl = "https://syncwave-party-api.tatechsomadhan-ai-hub.workers.dev"
     private val jsonType = "application/json; charset=utf-8".toMediaType()
     private val client = OkHttpClient.Builder()
-        .connectTimeout(12, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(15, TimeUnit.SECONDS)
         .build()
+
+    private fun parseJsonSafe(raw: String): JSONObject? =
+        runCatching { JSONObject(raw) }.getOrNull()
 
     suspend fun checkHealth(): Boolean = withContext(Dispatchers.IO) {
         try {
             val req = Request.Builder().url("$baseUrl/api/health").get().build()
             client.newCall(req).execute().use { it.isSuccessful }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -31,16 +34,16 @@ class PartyApiClient {
         try {
             val req = Request.Builder().url("$baseUrl/api/parties").get().build()
             client.newCall(req).execute().use { res ->
-                val raw = res.body?.string() ?: return@withContext emptyList()
-                val obj = JSONObject(raw)
+                val raw = res.body?.string().orEmpty()
+                val obj = parseJsonSafe(raw) ?: return@withContext emptyList()
                 val arr = obj.optJSONArray("parties") ?: return@withContext emptyList()
                 val list = mutableListOf<PartyInfo>()
                 for (i in 0 until arr.length()) {
-                    list.add(parseParty(arr.getJSONObject(i)))
+                    arr.optJSONObject(i)?.let { list.add(parseParty(it)) }
                 }
                 list
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             emptyList()
         }
     }
@@ -55,9 +58,9 @@ class PartyApiClient {
     ): Result<PartyInfo> = withContext(Dispatchers.IO) {
         try {
             val payload = JSONObject().apply {
-                put("title", title)
-                put("hostName", hostName)
-                put("hostPeerId", hostPeerId)
+                put("title", title.ifBlank { "SyncWave Party" })
+                put("hostName", hostName.ifBlank { "Host" })
+                put("hostPeerId", hostPeerId.ifBlank { "host" })
                 put("visibility", visibility)
                 put("approvalRequired", approvalRequired)
                 put("inviteMethods", JSONObject().apply {
@@ -71,15 +74,18 @@ class PartyApiClient {
                 .post(payload.toString().toRequestBody(jsonType))
                 .build()
             client.newCall(req).execute().use { res ->
-                val obj = JSONObject(res.body?.string() ?: "{}")
-                if (obj.optBoolean("ok")) {
+                val raw = res.body?.string().orEmpty()
+                val obj = parseJsonSafe(raw)
+                if (res.isSuccessful && obj != null && obj.optBoolean("ok") && !obj.isNull("party")) {
                     Result.success(parseParty(obj.getJSONObject("party")))
                 } else {
-                    Result.failure(Exception(obj.optString("error", "Create failed")))
+                    val msg = obj?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "HTTP ${res.code}: ${raw.take(120).ifBlank { "Empty response" }}"
+                    Result.failure(Exception(msg))
                 }
             }
         } catch (e: Exception) {
-            Result.failure(e)
+            Result.failure(Exception(e.message ?: "Network error"))
         }
     }
 
@@ -88,40 +94,53 @@ class PartyApiClient {
             val clean = code.trim().uppercase()
             val req = Request.Builder().url("$baseUrl/api/lookup?code=$clean").get().build()
             client.newCall(req).execute().use { res ->
-                val obj = JSONObject(res.body?.string() ?: "{}")
-                if (obj.optBoolean("ok")) Result.success(obj.getString("partyId"))
-                else Result.failure(Exception(obj.optString("error", "Party not found")))
+                val raw = res.body?.string().orEmpty()
+                val obj = parseJsonSafe(raw)
+                if (res.isSuccessful && obj != null && obj.optBoolean("ok") && obj.optString("partyId").isNotBlank()) {
+                    Result.success(obj.getString("partyId"))
+                } else {
+                    val msg = obj?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "HTTP ${res.code}: Party not found"
+                    Result.failure(Exception(msg))
+                }
             }
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
-    suspend fun joinParty(partyId: String, peerId: String, name: String, method: String): Result<Pair<String, PartyInfo?>> =
-        withContext(Dispatchers.IO) {
-            try {
-                val payload = JSONObject().apply {
-                    put("peerId", peerId)
-                    put("name", name)
-                    put("method", method)
-                }
-                val req = Request.Builder()
-                    .url("$baseUrl/api/parties/$partyId/join")
-                    .post(payload.toString().toRequestBody(jsonType))
-                    .build()
-                client.newCall(req).execute().use { res ->
-                    val obj = JSONObject(res.body?.string() ?: "{}")
-                    if (!obj.optBoolean("ok")) {
-                        return@withContext Result.failure(Exception(obj.optString("error", "Join rejected")))
-                    }
-                    val status = obj.optString("status", "joined")
-                    val party = if (obj.has("party")) parseParty(obj.getJSONObject("party")) else null
-                    Result.success(status to party)
-                }
-            } catch (e: Exception) {
-                Result.failure(e)
+    suspend fun joinParty(
+        partyId: String,
+        peerId: String,
+        name: String,
+        method: String
+    ): Result<Pair<String, PartyInfo?>> = withContext(Dispatchers.IO) {
+        try {
+            val payload = JSONObject().apply {
+                put("peerId", peerId)
+                put("name", name)
+                put("method", method)
             }
+            val req = Request.Builder()
+                .url("$baseUrl/api/parties/$partyId/join")
+                .post(payload.toString().toRequestBody(jsonType))
+                .build()
+            client.newCall(req).execute().use { res ->
+                val raw = res.body?.string().orEmpty()
+                val obj = parseJsonSafe(raw)
+                if (!res.isSuccessful || obj == null || !obj.optBoolean("ok")) {
+                    val msg = obj?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "HTTP ${res.code}: Join rejected"
+                    return@withContext Result.failure(Exception(msg))
+                }
+                val status = obj.optString("status", "joined")
+                val party = if (!obj.isNull("party")) parseParty(obj.getJSONObject("party")) else null
+                Result.success(status to party)
+            }
+        } catch (e: Exception) {
+            Result.failure(e)
         }
+    }
 
     suspend fun updateSettings(
         partyId: String,
@@ -148,9 +167,15 @@ class PartyApiClient {
                 .post(payload.toString().toRequestBody(jsonType))
                 .build()
             client.newCall(req).execute().use { res ->
-                val obj = JSONObject(res.body?.string() ?: "{}")
-                if (obj.optBoolean("ok")) Result.success(parseParty(obj.getJSONObject("party")))
-                else Result.failure(Exception(obj.optString("error", "Settings update failed")))
+                val raw = res.body?.string().orEmpty()
+                val obj = parseJsonSafe(raw)
+                if (res.isSuccessful && obj != null && obj.optBoolean("ok") && !obj.isNull("party")) {
+                    Result.success(parseParty(obj.getJSONObject("party")))
+                } else {
+                    val msg = obj?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "HTTP ${res.code}: Settings update failed"
+                    Result.failure(Exception(msg))
+                }
             }
         } catch (e: Exception) {
             Result.failure(e)
@@ -165,10 +190,10 @@ class PartyApiClient {
                 .post(payload.toString().toRequestBody(jsonType))
                 .build()
             client.newCall(req).execute().use { res ->
-                val obj = JSONObject(res.body?.string() ?: "{}")
-                if (obj.optBoolean("ok") && obj.has("party")) parseParty(obj.getJSONObject("party")) else null
+                val obj = parseJsonSafe(res.body?.string().orEmpty()) ?: return@withContext null
+                if (obj.optBoolean("ok") && !obj.isNull("party")) parseParty(obj.getJSONObject("party")) else null
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             null
         }
     }
@@ -192,13 +217,27 @@ class PartyApiClient {
             qr = mObj?.optBoolean("qr", true) ?: true
         )
         val membersList = mutableListOf<MemberInfo>()
-        val memJson = o.optJSONObject("members")
-        if (memJson != null) {
-            val keys = memJson.keys()
+        val memArr = o.optJSONArray("members")
+        val memObj = o.optJSONObject("members")
+        if (memArr != null) {
+            for (i in 0 until memArr.length()) {
+                val m = memArr.optJSONObject(i) ?: continue
+                val roleStr = m.optString("role", "MEMBER").uppercase()
+                val role = runCatching { MemberRole.valueOf(roleStr) }.getOrDefault(MemberRole.MEMBER)
+                membersList.add(
+                    MemberInfo(
+                        peerId = m.optString("peerId", "guest-$i"),
+                        name = m.optString("name", "Guest"),
+                        role = role
+                    )
+                )
+            }
+        } else if (memObj != null) {
+            val keys = memObj.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
-                val m = memJson.getJSONObject(k)
-                val roleStr = m.optString("role", "member").uppercase()
+                val m = memObj.optJSONObject(k) ?: continue
+                val roleStr = m.optString("role", "MEMBER").uppercase()
                 val role = runCatching { MemberRole.valueOf(roleStr) }.getOrDefault(MemberRole.MEMBER)
                 membersList.add(MemberInfo(peerId = k, name = m.optString("name", "Guest"), role = role))
             }
