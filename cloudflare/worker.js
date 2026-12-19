@@ -97,9 +97,9 @@ export class PartyHub {
       const party = {
         partyId: body.partyId,
         partyCode: body.partyCode,
-        title: body.title || "SyncWave Party",
+        title: body.title || body.name || "SyncWave Party",
         hostName: body.hostName || "Host",
-        hostPeerId: body.hostPeerId || "",
+        hostPeerId: body.hostPeerId || "host",
         ownerToken: body.ownerToken,
         visibility: body.visibility === "private" ? "private" : "public",
         locked: false,
@@ -120,7 +120,7 @@ export class PartyHub {
       };
       await this.state.storage.put("party", party);
       await this.syncDirectory(party);
-      return json({ ok: true, party });
+      return json({ ok: true, id: party.partyId, code: party.partyCode, ownerToken: party.ownerToken, party });
     }
 
     const party = await this.state.storage.get("party");
